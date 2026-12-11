@@ -1,8 +1,8 @@
 <div align="center">
 
-![Savero Banner](assets/banner.png)
+![ClearCore Banner](assets/banner.png)
 
-# SAVERO — Резервные копии игр, программ и реестра
+# ClearCore — Резервные копии игр, программ и реестра
 
 [![Release](https://img.shields.io/github/v/release/reonsyy/Savero?style=flat-square&color=6366f1&label=Release)](https://github.com/reonsyy/Savero/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/reonsyy/Savero/total?style=flat-square&color=0ea5e9&label=Downloads)](https://github.com/reonsyy/Savero/releases)
@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/github/license/reonsyy/Savero?style=flat-square&color=10b981)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/reonsyy/Savero)
 
-[![Скачать Savero.exe](https://img.shields.io/badge/Download-Savero.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
+[![Скачать ClearCore.exe](https://img.shields.io/badge/Download-ClearCore.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
 
 **🌐 Язык: [Русский](README.md) | 🌐 Language: [English](README.EN.md)**
 
@@ -19,14 +19,14 @@
 
 ---
 
-**Savero** — лёгкая, полностью портативная утилита для Windows (нативный C# / WPF на .NET Framework 4.x, без установки и сторонних зависимостей), созданная для быстрого резервного копирования и умного восстановления сохранений игр, настроек программ и веток реестра.
+**ClearCore** — лёгкая, полностью портативная утилита для Windows (нативный C# / WPF на .NET Framework 4.x, без установки и сторонних зависимостей), созданная для быстрого резервного копирования и умного восстановления сохранений игр, настроек программ и веток реестра.
 
 ---
 
-<h2><code> ЧТО УМЕЕТ SAVERO </code></h2>
+<h2><code> ЧТО УМЕЕТ CLEARCORE </code></h2>
 
 - **🎮 Автосканер игр:** сам находит установленные игры (Steam, Epic Games, GOG, Microsoft Store и пользовательские папки) с помощью обновляемой базы [PCGamingWiki](https://www.pcgamingwiki.com/).
-- **🚀 Автопоиск настроек программ:** просто перетащите ярлык `.lnk` или `.exe` файл — Savero сам определит папки настроек в `AppData`, `Документах` и нужные ветки реестра.
+- **🚀 Автопоиск настроек программ:** просто перетащите ярлык `.lnk` или `.exe` файл — ClearCore сам определит папки настроек в `AppData`, `Документах` и нужные ветки реестра.
 - **📦 Папки + ZIP-архивы:** копирует актуальное состояние в `Storage\Games` и `Storage\Apps`, а также упаковывает снимки в `Storage\Archives\Backup_*.zip` с автоочисткой старых архивов.
 - **🛡️ Безопасный режим (`Only Constructive`):** не перезатирает уже существующий бэкап, если исходные файлы на диске были случайно удалены.
 - **🔄 Умное восстановление:** при переносе на чистую Windows автоматически подстраивает `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, буквы дисков и перенаправления, а также генерирует `ВОССТАНОВИТЬ_ВРУЧНУЮ.bat` и `ИНСТРУКЦИЯ_КУДА_КИДАТЬ.txt` в каждом бэкапе.
@@ -37,9 +37,9 @@
 
 <h2><code> БЫСТРЫЙ СТАРТ </code></h2>
 
-1. Скачайте готовый **`Savero.exe`** со страницы **[Releases](https://github.com/reonsyy/Savero/releases/latest)**.
+1. Скачайте готовый **`ClearCore.exe`** со страницы **[Releases](https://github.com/reonsyy/Savero/releases/latest)**.
 2. Положите его в любую папку (программа портативная — рядом автоматически появятся `config.json` и папка `Storage\`).
-3. Запустите **`Savero.exe`**.
+3. Запустите **`ClearCore.exe`**.
    > Для резервного копирования или восстановления путей внутри `C:\Program Files\` и системных веток реестра `HKLM` запускайте программу **от имени администратора**.
 
 ---

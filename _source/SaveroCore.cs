@@ -22,8 +22,27 @@ namespace SaveroApp
 
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
         private const int DWMWA_CAPTION_COLOR = 35;
         private const int DWMWA_TEXT_COLOR = 36;
+
+        public static void EnableRoundedCorners(Window win)
+        {
+            if (win == null) return;
+            Action apply = () =>
+            {
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(win).Handle;
+                    if (hwnd == IntPtr.Zero) return;
+                    int pref = 2; // DWMWCP_ROUND
+                    DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, sizeof(int));
+                }
+                catch { }
+            };
+            if (win.IsLoaded || new WindowInteropHelper(win).Handle != IntPtr.Zero) apply();
+            else win.SourceInitialized += (s, e) => apply();
+        }
 
         private static System.Windows.Media.ImageSource _cachedAppIcon;
         public static System.Windows.Media.ImageSource GetAppIcon()
@@ -82,7 +101,7 @@ namespace SaveroApp
             catch { }
         }
 
-        public static void ApplyTitleBarTheme(Window win, bool isDark)
+        public static void ApplyTitleBarTheme(Window win, bool isDark, System.Windows.Media.Color? captionColor = null, System.Windows.Media.Color? textColor = null)
         {
             if (win == null) return;
             ApplyAppIcon(win);
@@ -102,18 +121,31 @@ namespace SaveroApp
                         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref useDarkMode, sizeof(int));
                     }
 
-                    if (isDark)
+                    if (captionColor.HasValue)
                     {
-                        // Match #181B26 in COLORREF format (BGR: 0x00261B18)
-                        int darkCaption = 0x00261B18;
+                        var cc = captionColor.Value;
+                        int colRef = (cc.B << 16) | (cc.G << 8) | cc.R;
+                        DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref colRef, sizeof(int));
+                    }
+                    else if (isDark)
+                    {
+                        int darkCaption = 0x0017110F;
                         DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref darkCaption, sizeof(int));
-                        int whiteText = 0x00FFFFFF;
-                        DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref whiteText, sizeof(int));
                     }
                     else
                     {
-                        int defaultColor = -1; // DWMWA_COLOR_DEFAULT
+                        int defaultColor = -1;
                         DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref defaultColor, sizeof(int));
+                    }
+
+                    if (textColor.HasValue)
+                    {
+                        var tc = textColor.Value;
+                        int txtRef = (tc.B << 16) | (tc.G << 8) | tc.R;
+                        DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref txtRef, sizeof(int));
+                    }
+                    else
+                    {
                         int defaultText = -1;
                         DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref defaultText, sizeof(int));
                     }
@@ -132,6 +164,266 @@ namespace SaveroApp
         }
 
         private static ResourceDictionary _darkControlResources;
+        private static ResourceDictionary _lightControlResources;
+
+        public class ThemePalette
+        {
+            public bool IsLight { get; set; }
+
+            public System.Windows.Media.Color WindowBg { get; set; }
+            public System.Windows.Media.Color SurfaceBg { get; set; }
+            public System.Windows.Media.Color ModalBg { get; set; }
+            public System.Windows.Media.Color SidebarBg { get; set; }
+            public System.Windows.Media.Color ControlBg { get; set; }
+            public System.Windows.Media.Color ControlHoverBg { get; set; }
+            public System.Windows.Media.Color Border { get; set; }
+            public System.Windows.Media.Color Track { get; set; }
+            public System.Windows.Media.Color TooltipBg { get; set; }
+
+            public System.Windows.Media.Color Accent { get; set; }
+            public System.Windows.Media.Color AccentHover { get; set; }
+            public System.Windows.Media.Color AccentLight { get; set; }
+            public System.Windows.Media.Color AccentSoft { get; set; }
+            public System.Windows.Media.Color AccentBorder { get; set; }
+            public System.Windows.Media.Color AccentOnText { get; set; }
+
+            public System.Windows.Media.Color Text { get; set; }
+            public System.Windows.Media.Color SubtleText { get; set; }
+            public System.Windows.Media.Color MutedText { get; set; }
+
+            public System.Windows.Media.Color Danger { get; set; }
+            public System.Windows.Media.Color DangerHover { get; set; }
+            public System.Windows.Media.Color DangerSoft { get; set; }
+            public System.Windows.Media.Color DangerBorder { get; set; }
+            public System.Windows.Media.Color DangerOnText { get; set; }
+
+            public System.Windows.Media.SolidColorBrush WindowBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush SurfaceBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush ModalBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush SidebarBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush ControlBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush ControlHoverBgBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush BorderBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush TrackBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush TooltipBgBrush { get; set; }
+
+            public System.Windows.Media.SolidColorBrush AccentBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush AccentHoverBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush AccentLightBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush AccentSoftBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush AccentBorderBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush AccentOnTextBrush { get; set; }
+
+            public System.Windows.Media.SolidColorBrush TextBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush SubtleTextBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush MutedTextBrush { get; set; }
+
+            public System.Windows.Media.SolidColorBrush DangerBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush DangerHoverBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush DangerSoftBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush DangerBorderBrush { get; set; }
+            public System.Windows.Media.SolidColorBrush DangerOnTextBrush { get; set; }
+        }
+
+        private static double RelativeLuminance(System.Windows.Media.Color c)
+        {
+            Func<byte, double> lin = b =>
+            {
+                double s = b / 255.0;
+                return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B);
+        }
+
+        private static double ContrastRatio(System.Windows.Media.Color a, System.Windows.Media.Color b)
+        {
+            double l1 = RelativeLuminance(a);
+            double l2 = RelativeLuminance(b);
+            return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+        }
+
+        private static System.Windows.Media.SolidColorBrush MakeFrozenBrush(System.Windows.Media.Color c)
+        {
+            var b = new System.Windows.Media.SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+
+        public static ThemePalette BuildThemePalette(AppConfig cfg)
+        {
+            if (cfg == null) cfg = new AppConfig();
+            bool isLight = AppearanceHelper.ResolveIsLight(cfg);
+            System.Windows.Media.Color accent = AppearanceHelper.ParseHexColor(cfg.accentColor,
+                isLight ? System.Windows.Media.Color.FromRgb(79, 70, 229) : System.Windows.Media.Color.FromRgb(129, 140, 248));
+            System.Windows.Media.Color bg = AppearanceHelper.ParseHexColor(cfg.backgroundColor,
+                isLight ? System.Windows.Media.Color.FromRgb(241, 245, 249) : System.Windows.Media.Color.FromRgb(15, 17, 23));
+            System.Windows.Media.Color txt = AppearanceHelper.ParseHexColor(cfg.textColor,
+                isLight ? System.Windows.Media.Color.FromRgb(15, 23, 42) : System.Windows.Media.Color.FromRgb(241, 245, 249));
+
+            double cFactor = 0.6 + (cfg.contrast / 100.0) * 1.0;
+            double bgLum = RelativeLuminance(bg);
+            bool nearWhite = bgLum > 0.85;
+
+            int surfDelta = (int)Math.Round((nearWhite ? -6 : (isLight ? 14 : 12)) * cFactor);
+            int modalDelta = (int)Math.Round((nearWhite ? -3 : (isLight ? 12 : 10)) * cFactor);
+            int ctrlDelta = (int)Math.Round((nearWhite ? -11 : (isLight ? 10 : 14)) * cFactor);
+            int hoverDelta = (int)Math.Round((nearWhite ? -20 : (isLight ? -12 : 24)) * cFactor);
+            int brdDelta = (int)Math.Round((isLight ? -30 : 32) * cFactor);
+            int trackDelta = (int)Math.Round((isLight ? -24 : 28) * cFactor);
+            int tipDelta = nearWhite ? -10 : 14;
+            int sideDelta = nearWhite ? -10 : (isLight ? -6 : 6);
+
+            System.Windows.Media.Color surfBase = AppearanceHelper.AdjustColor(bg, surfDelta);
+            System.Windows.Media.Color modalBase = AppearanceHelper.AdjustColor(bg, modalDelta);
+            System.Windows.Media.Color sideBase = AppearanceHelper.AdjustColor(bg, sideDelta);
+            System.Windows.Media.Color brdBase = AppearanceHelper.AdjustColor(bg, brdDelta);
+
+            System.Windows.Media.Color surfCol = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(170, surfBase.R, surfBase.G, surfBase.B) : surfBase;
+            System.Windows.Media.Color modalCol = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(205, modalBase.R, modalBase.G, modalBase.B) : modalBase;
+            System.Windows.Media.Color sideCol = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(185, sideBase.R, sideBase.G, sideBase.B) : sideBase;
+            System.Windows.Media.Color brdCol = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(145, brdBase.R, brdBase.G, brdBase.B) : brdBase;
+
+            System.Windows.Media.Color ctrlCol = AppearanceHelper.AdjustColor(bg, ctrlDelta);
+            System.Windows.Media.Color hoverCol = AppearanceHelper.AdjustColor(bg, hoverDelta);
+            System.Windows.Media.Color trackCol = AppearanceHelper.AdjustColor(bg, trackDelta);
+            System.Windows.Media.Color tipCol = AppearanceHelper.AdjustColor(bg, tipDelta);
+
+            System.Windows.Media.Color accHover = AppearanceHelper.AdjustColor(accent, isLight ? -18 : 22);
+            System.Windows.Media.Color accLight = AppearanceHelper.AdjustColor(accent, isLight ? -30 : 42);
+            System.Windows.Media.Color accSoft = System.Windows.Media.Color.FromArgb(isLight ? (byte)40 : (byte)52, accent.R, accent.G, accent.B);
+            System.Windows.Media.Color accBrd = System.Windows.Media.Color.FromArgb(165, accent.R, accent.G, accent.B);
+
+            double cTxt = ContrastRatio(txt, accent);
+            double cBg = ContrastRatio(bg, accent);
+            System.Windows.Media.Color accentOnText;
+            if (Math.Max(cTxt, cBg) >= 3.0)
+                accentOnText = cTxt >= cBg ? txt : bg;
+            else
+                accentOnText = RelativeLuminance(accent) > 0.35
+                    ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+                    : System.Windows.Media.Color.FromRgb(255, 255, 255);
+
+            System.Windows.Media.Color subtleTxt = System.Windows.Media.Color.FromArgb(205, txt.R, txt.G, txt.B);
+            System.Windows.Media.Color mutedTxt = System.Windows.Media.Color.FromArgb(150, txt.R, txt.G, txt.B);
+
+            // Immutable 4th color: Red strictly for warnings, errors, destructive actions
+            System.Windows.Media.Color danger = System.Windows.Media.Color.FromRgb(239, 68, 68);
+            System.Windows.Media.Color dangerHover = System.Windows.Media.Color.FromRgb(220, 38, 38);
+            System.Windows.Media.Color dangerSoft = System.Windows.Media.Color.FromArgb(isLight ? (byte)36 : (byte)48, 239, 68, 68);
+            System.Windows.Media.Color dangerBorder = System.Windows.Media.Color.FromArgb(145, 239, 68, 68);
+            System.Windows.Media.Color dangerOnText = System.Windows.Media.Color.FromRgb(255, 255, 255);
+
+            return new ThemePalette
+            {
+                IsLight = isLight,
+                WindowBg = bg,
+                SurfaceBg = surfCol,
+                ModalBg = modalCol,
+                SidebarBg = sideCol,
+                ControlBg = ctrlCol,
+                ControlHoverBg = hoverCol,
+                Border = brdCol,
+                Track = trackCol,
+                TooltipBg = tipCol,
+
+                Accent = accent,
+                AccentHover = accHover,
+                AccentLight = accLight,
+                AccentSoft = accSoft,
+                AccentBorder = accBrd,
+                AccentOnText = accentOnText,
+
+                Text = txt,
+                SubtleText = subtleTxt,
+                MutedText = mutedTxt,
+
+                Danger = danger,
+                DangerHover = dangerHover,
+                DangerSoft = dangerSoft,
+                DangerBorder = dangerBorder,
+                DangerOnText = dangerOnText,
+
+                WindowBgBrush = MakeFrozenBrush(bg),
+                SurfaceBgBrush = MakeFrozenBrush(surfCol),
+                ModalBgBrush = MakeFrozenBrush(modalCol),
+                SidebarBgBrush = MakeFrozenBrush(sideCol),
+                ControlBgBrush = MakeFrozenBrush(ctrlCol),
+                ControlHoverBgBrush = MakeFrozenBrush(hoverCol),
+                BorderBrush = MakeFrozenBrush(brdCol),
+                TrackBrush = MakeFrozenBrush(trackCol),
+                TooltipBgBrush = MakeFrozenBrush(tipCol),
+
+                AccentBrush = MakeFrozenBrush(accent),
+                AccentHoverBrush = MakeFrozenBrush(accHover),
+                AccentLightBrush = MakeFrozenBrush(accLight),
+                AccentSoftBrush = MakeFrozenBrush(accSoft),
+                AccentBorderBrush = MakeFrozenBrush(accBrd),
+                AccentOnTextBrush = MakeFrozenBrush(accentOnText),
+
+                TextBrush = MakeFrozenBrush(txt),
+                SubtleTextBrush = MakeFrozenBrush(subtleTxt),
+                MutedTextBrush = MakeFrozenBrush(mutedTxt),
+
+                DangerBrush = MakeFrozenBrush(danger),
+                DangerHoverBrush = MakeFrozenBrush(dangerHover),
+                DangerSoftBrush = MakeFrozenBrush(dangerSoft),
+                DangerBorderBrush = MakeFrozenBrush(dangerBorder),
+                DangerOnTextBrush = MakeFrozenBrush(dangerOnText)
+            };
+        }
+
+        public static ThemePalette UpdateDynamicThemeResources(Window win, AppConfig cfg)
+        {
+            var p = BuildThemePalette(cfg);
+            if (win == null) return p;
+            try
+            {
+                win.Resources["WindowBgBrush"] = p.WindowBgBrush;
+                win.Resources["SurfaceBgBrush"] = p.SurfaceBgBrush;
+                win.Resources["ModalBgBrush"] = p.ModalBgBrush;
+                win.Resources["SidebarBgBrush"] = p.SidebarBgBrush;
+                win.Resources["ControlBgBrush"] = p.ControlBgBrush;
+                win.Resources["ControlHoverBgBrush"] = p.ControlHoverBgBrush;
+                win.Resources["BorderBrush"] = p.BorderBrush;
+                win.Resources["TrackBrush"] = p.TrackBrush;
+                win.Resources["TooltipBgBrush"] = p.TooltipBgBrush;
+
+                win.Resources["AccentBrush"] = p.AccentBrush;
+                win.Resources["AccentHoverBrush"] = p.AccentHoverBrush;
+                win.Resources["AccentLightBrush"] = p.AccentLightBrush;
+                win.Resources["AccentSoftBrush"] = p.AccentSoftBrush;
+                win.Resources["AccentBorderBrush"] = p.AccentBorderBrush;
+                win.Resources["AccentOnTextBrush"] = p.AccentOnTextBrush;
+
+                win.Resources["TextBrush"] = p.TextBrush;
+                win.Resources["SubtleTextBrush"] = p.SubtleTextBrush;
+                win.Resources["MutedTextBrush"] = p.MutedTextBrush;
+
+                win.Resources["DangerBrush"] = p.DangerBrush;
+                win.Resources["DangerHoverBrush"] = p.DangerHoverBrush;
+                win.Resources["DangerSoftBrush"] = p.DangerSoftBrush;
+                win.Resources["DangerBorderBrush"] = p.DangerBorderBrush;
+                win.Resources["DangerOnTextBrush"] = p.DangerOnTextBrush;
+            }
+            catch { }
+            return p;
+        }
+
+        public static ThemePalette ApplyWindowTheme(Window win, AppConfig cfg)
+        {
+            var p = UpdateDynamicThemeResources(win, cfg);
+            if (win != null)
+            {
+                win.Background = p.WindowBgBrush;
+                win.Foreground = p.TextBrush;
+                ApplyTitleBarTheme(win, !p.IsLight, p.WindowBg, p.Text);
+            }
+            return p;
+        }
 
         public static void ApplyControlStyles(Window win, bool isDark)
         {
@@ -140,30 +432,130 @@ namespace SaveroApp
             {
                 if (isDark)
                 {
+                    if (_lightControlResources != null && win.Resources.MergedDictionaries.Contains(_lightControlResources))
+                    {
+                        win.Resources.MergedDictionaries.Remove(_lightControlResources);
+                    }
                     if (_darkControlResources == null)
                     {
                         string xaml = @"
 <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                     xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+    <Style TargetType='{x:Type ToolTip}'>
+        <Setter Property='HasDropShadow' Value='False'/>
+        <Setter Property='Background' Value='Transparent'/>
+        <Setter Property='BorderThickness' Value='0'/>
+        <Setter Property='Padding' Value='14,9'/>
+        <Setter Property='MaxWidth' Value='320'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='FontWeight' Value='Medium'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type ToolTip}'>
+                    <Border Background='{DynamicResource TooltipBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='10' Padding='{TemplateBinding Padding}' Margin='6'>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius='14' ShadowDepth='3' Opacity='0.48' Color='#000000'/>
+                        </Border.Effect>
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType='{x:Type TextBlock}'>
+                                    <Setter Property='TextWrapping' Value='Wrap'/>
+                                    <Setter Property='LineHeight' Value='19'/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type TextBox}'>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='CaretBrush' Value='{DynamicResource AccentBrush}'/>
+        <Setter Property='SelectionBrush' Value='{DynamicResource AccentBrush}'/>
+        <Setter Property='BorderBrush' Value='{DynamicResource BorderBrush}'/>
+        <Setter Property='BorderThickness' Value='1'/>
+        <Setter Property='Padding' Value='12,8'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type TextBox}'>
+                    <Border x:Name='TbBorder'
+                            Background='{TemplateBinding Background}'
+                            BorderBrush='{TemplateBinding BorderBrush}'
+                            BorderThickness='{TemplateBinding BorderThickness}'
+                            CornerRadius='10'
+                            Padding='{TemplateBinding Padding}'>
+                        <ScrollViewer x:Name='PART_ContentHost' Focusable='False' HorizontalScrollBarVisibility='Hidden' VerticalScrollBarVisibility='Auto'/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='TbBorder' Property='BorderBrush' Value='{DynamicResource AccentLightBrush}'/>
+                        </Trigger>
+                        <Trigger Property='IsKeyboardFocused' Value='True'>
+                            <Setter TargetName='TbBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type CheckBox}'>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='Cursor' Value='Hand'/>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type CheckBox}'>
+                    <StackPanel Orientation='Horizontal' Background='Transparent'>
+                        <Border x:Name='ChkBox' Width='18' Height='18' CornerRadius='5' Background='{DynamicResource ControlBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1.5' VerticalAlignment='Center'>
+                            <Path x:Name='ChkMark' Data='M3.5,8.5 L7,12 L13.5,4.5' Stroke='{DynamicResource AccentOnTextBrush}' StrokeThickness='2' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round' Visibility='Collapsed'/>
+                        </Border>
+                        <ContentPresenter Margin='9,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsChecked' Value='True'>
+                            <Setter TargetName='ChkBox' Property='Background' Value='{DynamicResource AccentBrush}'/>
+                            <Setter TargetName='ChkBox' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                            <Setter TargetName='ChkMark' Property='Visibility' Value='Visible'/>
+                        </Trigger>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='ChkBox' Property='BorderBrush' Value='{DynamicResource AccentLightBrush}'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type Button}'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+    </Style>
     <Style TargetType='{x:Type ComboBoxItem}'>
-        <Setter Property='Foreground' Value='#F1F5F9'/>
-        <Setter Property='Background' Value='#161F2E'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
         <Setter Property='Padding' Value='10,7'/>
         <Setter Property='BorderThickness' Value='0'/>
         <Setter Property='Template'>
             <Setter.Value>
                 <ControlTemplate TargetType='{x:Type ComboBoxItem}'>
-                    <Border x:Name='ItemBorder' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' CornerRadius='4' Margin='2,1'>
+                    <Border x:Name='ItemBorder' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' CornerRadius='6' Margin='2,1'>
                         <ContentPresenter />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property='IsHighlighted' Value='True'>
-                            <Setter TargetName='ItemBorder' Property='Background' Value='#2563EB'/>
-                            <Setter Property='Foreground' Value='#FFFFFF'/>
+                            <Setter TargetName='ItemBorder' Property='Background' Value='{DynamicResource AccentSoftBrush}'/>
+                            <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
                         </Trigger>
                         <Trigger Property='IsSelected' Value='True'>
-                            <Setter TargetName='ItemBorder' Property='Background' Value='#1E3A8A'/>
-                            <Setter Property='Foreground' Value='#FFFFFF'/>
+                            <Setter TargetName='ItemBorder' Property='Background' Value='{DynamicResource AccentBrush}'/>
+                            <Setter Property='Foreground' Value='{DynamicResource AccentOnTextBrush}'/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -179,24 +571,24 @@ namespace SaveroApp
                           ClickMode='Press'>
                 <ToggleButton.Template>
                     <ControlTemplate TargetType='{x:Type ToggleButton}'>
-                        <Border x:Name='BtnBorder' Background='#161F2E' BorderBrush='#2D3E53' BorderThickness='1' CornerRadius='6' Padding='10,6'>
+                        <Border x:Name='BtnBorder' Background='{DynamicResource ControlBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='10' Padding='12,7'>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width='*'/>
                                     <ColumnDefinition Width='20'/>
                                 </Grid.ColumnDefinitions>
                                 <Path x:Name='Arrow' Grid.Column='1' HorizontalAlignment='Center' VerticalAlignment='Center'
-                                      Data='M 0 0 L 4 4 L 8 0 Z' Fill='#94A3B8'/>
+                                      Data='M 0 0 L 4 4 L 8 0 Z' Fill='{DynamicResource MutedTextBrush}'/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property='IsMouseOver' Value='true'>
-                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='#38BDF8'/>
-                                <Setter TargetName='Arrow' Property='Fill' Value='#38BDF8'/>
+                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                                <Setter TargetName='Arrow' Property='Fill' Value='{DynamicResource AccentBrush}'/>
                             </Trigger>
                             <Trigger Property='IsChecked' Value='true'>
-                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='#38BDF8'/>
-                                <Setter TargetName='Arrow' Property='Fill' Value='#38BDF8'/>
+                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                                <Setter TargetName='Arrow' Property='Fill' Value='{DynamicResource AccentBrush}'/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -213,7 +605,7 @@ namespace SaveroApp
                               HorizontalAlignment='Left'>
                 <ContentPresenter.Resources>
                     <Style TargetType='{x:Type TextBlock}'>
-                        <Setter Property='Foreground' Value='#F1F5F9'/>
+                        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
                         <Setter Property='FontSize' Value='13.5'/>
                     </Style>
                 </ContentPresenter.Resources>
@@ -230,12 +622,12 @@ namespace SaveroApp
                       MinWidth='{TemplateBinding ActualWidth}'
                       MaxHeight='{TemplateBinding MaxDropDownHeight}'>
                     <Border x:Name='DropDownBorder'
-                            Background='#161F2E'
-                            BorderBrush='#2D3E53'
+                            Background='{DynamicResource ControlBgBrush}'
+                            BorderBrush='{DynamicResource BorderBrush}'
                             BorderThickness='1'
-                            CornerRadius='6'
-                            Margin='0,2,0,2'
-                            Padding='2'>
+                            CornerRadius='12'
+                            Margin='0,4,0,2'
+                            Padding='4'>
                         <Border.Effect>
                             <DropShadowEffect BlurRadius='10' ShadowDepth='3' Opacity='0.4' Color='#000000'/>
                         </Border.Effect>
@@ -249,11 +641,13 @@ namespace SaveroApp
     </ControlTemplate>
 
     <Style TargetType='{x:Type ComboBox}'>
-        <Setter Property='Foreground' Value='#F1F5F9'/>
-        <Setter Property='Background' Value='#161F2E'/>
-        <Setter Property='BorderBrush' Value='#2D3E53'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
+        <Setter Property='BorderBrush' Value='{DynamicResource BorderBrush}'/>
         <Setter Property='BorderThickness' Value='1'/>
-        <Setter Property='Height' Value='34'/>
+        <Setter Property='Height' Value='38'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
         <Setter Property='Template' Value='{StaticResource DarkComboBoxTemplate}'/>
     </Style>
 
@@ -269,7 +663,7 @@ namespace SaveroApp
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType='{x:Type Thumb}'>
-                                            <Border CornerRadius='4' Background='#2E415A' Margin='1,0,1,0'/>
+                                            <Border CornerRadius='4' Background='{DynamicResource TrackBrush}' Margin='1,0,1,0'/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -294,6 +688,221 @@ namespace SaveroApp
                     if (_darkControlResources != null && win.Resources.MergedDictionaries.Contains(_darkControlResources))
                     {
                         win.Resources.MergedDictionaries.Remove(_darkControlResources);
+                    }
+                    if (_lightControlResources == null)
+                    {
+                        string lightXaml = @"
+<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+    <Style TargetType='{x:Type ToolTip}'>
+        <Setter Property='HasDropShadow' Value='False'/>
+        <Setter Property='Background' Value='Transparent'/>
+        <Setter Property='BorderThickness' Value='0'/>
+        <Setter Property='Padding' Value='14,9'/>
+        <Setter Property='MaxWidth' Value='320'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='FontWeight' Value='Medium'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type ToolTip}'>
+                    <Border Background='{DynamicResource TooltipBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='10' Padding='{TemplateBinding Padding}' Margin='6'>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius='14' ShadowDepth='3' Opacity='0.18' Color='#000000'/>
+                        </Border.Effect>
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType='{x:Type TextBlock}'>
+                                    <Setter Property='TextWrapping' Value='Wrap'/>
+                                    <Setter Property='LineHeight' Value='19'/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type TextBox}'>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='CaretBrush' Value='{DynamicResource AccentBrush}'/>
+        <Setter Property='SelectionBrush' Value='{DynamicResource AccentBrush}'/>
+        <Setter Property='BorderBrush' Value='{DynamicResource BorderBrush}'/>
+        <Setter Property='BorderThickness' Value='1'/>
+        <Setter Property='Padding' Value='12,8'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type TextBox}'>
+                    <Border x:Name='TbBorder'
+                            Background='{TemplateBinding Background}'
+                            BorderBrush='{TemplateBinding BorderBrush}'
+                            BorderThickness='{TemplateBinding BorderThickness}'
+                            CornerRadius='10'
+                            Padding='{TemplateBinding Padding}'>
+                        <ScrollViewer x:Name='PART_ContentHost' Focusable='False' HorizontalScrollBarVisibility='Hidden' VerticalScrollBarVisibility='Auto'/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='TbBorder' Property='BorderBrush' Value='{DynamicResource AccentLightBrush}'/>
+                        </Trigger>
+                        <Trigger Property='IsKeyboardFocused' Value='True'>
+                            <Setter TargetName='TbBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type CheckBox}'>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='Cursor' Value='Hand'/>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type CheckBox}'>
+                    <StackPanel Orientation='Horizontal' Background='Transparent'>
+                        <Border x:Name='ChkBox' Width='18' Height='18' CornerRadius='5' Background='{DynamicResource ControlBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1.5' VerticalAlignment='Center'>
+                            <Path x:Name='ChkMark' Data='M3.5,8.5 L7,12 L13.5,4.5' Stroke='{DynamicResource AccentOnTextBrush}' StrokeThickness='2' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeLineJoin='Round' Visibility='Collapsed'/>
+                        </Border>
+                        <ContentPresenter Margin='9,0,0,0' VerticalAlignment='Center' RecognizesAccessKey='True'/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsChecked' Value='True'>
+                            <Setter TargetName='ChkBox' Property='Background' Value='{DynamicResource AccentBrush}'/>
+                            <Setter TargetName='ChkBox' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                            <Setter TargetName='ChkMark' Property='Visibility' Value='Visible'/>
+                        </Trigger>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='ChkBox' Property='BorderBrush' Value='{DynamicResource AccentLightBrush}'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType='{x:Type Button}'>
+        <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+    </Style>
+    <Style TargetType='{x:Type ComboBoxItem}'>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
+        <Setter Property='Padding' Value='10,7'/>
+        <Setter Property='BorderThickness' Value='0'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type ComboBoxItem}'>
+                    <Border x:Name='ItemBorder' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' CornerRadius='6' Margin='2,1'>
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsHighlighted' Value='True'>
+                            <Setter TargetName='ItemBorder' Property='Background' Value='{DynamicResource AccentSoftBrush}'/>
+                            <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+                        </Trigger>
+                        <Trigger Property='IsSelected' Value='True'>
+                            <Setter TargetName='ItemBorder' Property='Background' Value='{DynamicResource AccentBrush}'/>
+                            <Setter Property='Foreground' Value='{DynamicResource AccentOnTextBrush}'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <ControlTemplate x:Key='LightComboBoxTemplate' TargetType='{x:Type ComboBox}'>
+        <Grid>
+            <ToggleButton x:Name='ToggleButton' Focusable='false' IsChecked='{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}' ClickMode='Press'>
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType='{x:Type ToggleButton}'>
+                        <Border x:Name='BtnBorder' Background='{DynamicResource ControlBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='10' Padding='12,7'>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width='*'/>
+                                    <ColumnDefinition Width='20'/>
+                                </Grid.ColumnDefinitions>
+                                <Path x:Name='Arrow' Grid.Column='1' HorizontalAlignment='Center' VerticalAlignment='Center' Data='M 0 0 L 4 4 L 8 0 Z' Fill='{DynamicResource MutedTextBrush}'/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property='IsMouseOver' Value='true'>
+                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                                <Setter TargetName='Arrow' Property='Fill' Value='{DynamicResource AccentBrush}'/>
+                            </Trigger>
+                            <Trigger Property='IsChecked' Value='true'>
+                                <Setter TargetName='BtnBorder' Property='BorderBrush' Value='{DynamicResource AccentBrush}'/>
+                                <Setter TargetName='Arrow' Property='Fill' Value='{DynamicResource AccentBrush}'/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter x:Name='ContentSite' IsHitTestVisible='False' Content='{TemplateBinding SelectionBoxItem}' ContentTemplate='{TemplateBinding SelectionBoxItemTemplate}' ContentTemplateSelector='{TemplateBinding ItemTemplateSelector}' Margin='12,0,28,0' VerticalAlignment='Center' HorizontalAlignment='Left'>
+                <ContentPresenter.Resources>
+                    <Style TargetType='{x:Type TextBlock}'>
+                        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+                        <Setter Property='FontSize' Value='13.5'/>
+                    </Style>
+                </ContentPresenter.Resources>
+            </ContentPresenter>
+            <Popup x:Name='Popup' Placement='Bottom' IsOpen='{TemplateBinding IsDropDownOpen}' AllowsTransparency='True' Focusable='False' PopupAnimation='Slide'>
+                <Grid x:Name='DropDown' SnapsToDevicePixels='True' MinWidth='{TemplateBinding ActualWidth}' MaxHeight='{TemplateBinding MaxDropDownHeight}'>
+                    <Border x:Name='DropDownBorder' Background='{DynamicResource ControlBgBrush}' BorderBrush='{DynamicResource BorderBrush}' BorderThickness='1' CornerRadius='12' Margin='0,4,0,2' Padding='4'>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius='10' ShadowDepth='3' Opacity='0.18' Color='#000000'/>
+                        </Border.Effect>
+                        <ScrollViewer SnapsToDevicePixels='True'>
+                            <StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Contained'/>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </Popup>
+        </Grid>
+    </ControlTemplate>
+    <Style TargetType='{x:Type ComboBox}'>
+        <Setter Property='Foreground' Value='{DynamicResource TextBrush}'/>
+        <Setter Property='Background' Value='{DynamicResource ControlBgBrush}'/>
+        <Setter Property='BorderBrush' Value='{DynamicResource BorderBrush}'/>
+        <Setter Property='BorderThickness' Value='1'/>
+        <Setter Property='Height' Value='38'/>
+        <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI, sans-serif'/>
+        <Setter Property='FontSize' Value='13.5'/>
+        <Setter Property='Template' Value='{StaticResource LightComboBoxTemplate}'/>
+    </Style>
+    <Style TargetType='{x:Type ScrollBar}'>
+        <Setter Property='Width' Value='8'/>
+        <Setter Property='Background' Value='Transparent'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='{x:Type ScrollBar}'>
+                    <Grid Background='Transparent'>
+                        <Track x:Name='PART_Track' IsDirectionReversed='true'>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType='{x:Type Thumb}'>
+                                            <Border CornerRadius='4' Background='{DynamicResource TrackBrush}' Margin='1,0,1,0'/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>";
+                        _lightControlResources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(lightXaml);
+                    }
+                    if (!win.Resources.MergedDictionaries.Contains(_lightControlResources))
+                    {
+                        win.Resources.MergedDictionaries.Add(_lightControlResources);
                     }
                 }
             }
@@ -378,6 +987,27 @@ namespace SaveroApp
         public bool onlyConstructive { get; set; }
         public bool enableBackgroundAnimation { get; set; }
 
+        // Appearance & Wallpaper
+        public string themeMode { get; set; } // "dark", "light", "system"
+        public string themePreset { get; set; }
+        public string accentColor { get; set; }
+        public string backgroundColor { get; set; }
+        public string textColor { get; set; }
+        public string customAccentColor { get; set; }
+        public string customBackgroundColor { get; set; }
+        public string customTextColor { get; set; }
+        public string constellationColor { get; set; }
+        public int contrast { get; set; }
+        public bool glassTheme { get; set; }
+        public string wallpaperPath { get; set; }
+        public string wallpaperShowOn { get; set; } // "all", "main"
+        public string wallpaperEffect { get; set; } // "none", "dithering", "ascii", "halftone", "scanlines"
+        public string wallpaperScaling { get; set; } // "fill", "fit", "stretch"
+        public int wallpaperOpacity { get; set; }
+        public int wallpaperSettingsOpacity { get; set; }
+        public int wallpaperBlur { get; set; }
+        public bool wallpaperSmoothFade { get; set; }
+
         // Scanning options for game saves
         public bool overrideMaxThreads { get; set; }
         public bool excludeStoreScreenshots { get; set; }
@@ -419,6 +1049,25 @@ namespace SaveroApp
         {
             language = "ru";
             theme = "dark";
+            themeMode = "dark";
+            themePreset = "ClearCore Midnight";
+            accentColor = "#818CF8";
+            backgroundColor = "#0F1117";
+            textColor = "#F1F5F9";
+            customAccentColor = "#818CF8";
+            customBackgroundColor = "#0F1117";
+            customTextColor = "#F1F5F9";
+            constellationColor = "#A78BFA";
+            contrast = 50;
+            glassTheme = false;
+            wallpaperPath = "";
+            wallpaperShowOn = "all";
+            wallpaperEffect = "none";
+            wallpaperScaling = "fill";
+            wallpaperOpacity = 70;
+            wallpaperSettingsOpacity = 30;
+            wallpaperBlur = 0;
+            wallpaperSmoothFade = true;
 
             backupFolder = "Storage";
 
@@ -592,6 +1241,27 @@ namespace SaveroApp
 
                         if (string.IsNullOrEmpty(cfg.language)) cfg.language = "ru";
                         if (string.IsNullOrEmpty(cfg.theme)) cfg.theme = "dark";
+                        if (string.IsNullOrEmpty(cfg.themeMode)) cfg.themeMode = cfg.theme == "light" ? "light" : "dark";
+                        if (string.IsNullOrEmpty(cfg.themePreset) || cfg.themePreset == "Savero Midnight") cfg.themePreset = cfg.themeMode == "light" ? "Clean Daylight" : "ClearCore Midnight";
+                        if (string.IsNullOrEmpty(cfg.accentColor)) cfg.accentColor = cfg.themeMode == "light" ? "#4F46E5" : "#818CF8";
+                        if (string.IsNullOrEmpty(cfg.backgroundColor)) cfg.backgroundColor = cfg.themeMode == "light" ? "#F1F5F9" : "#0F1117";
+                        if (string.IsNullOrEmpty(cfg.textColor)) cfg.textColor = cfg.themeMode == "light" ? "#0F172A" : "#F1F5F9";
+                        if (string.IsNullOrEmpty(cfg.customAccentColor)) cfg.customAccentColor = cfg.accentColor;
+                        if (string.IsNullOrEmpty(cfg.customBackgroundColor)) cfg.customBackgroundColor = cfg.backgroundColor;
+                        if (string.IsNullOrEmpty(cfg.customTextColor)) cfg.customTextColor = cfg.textColor;
+            if (string.IsNullOrEmpty(cfg.constellationColor)) cfg.constellationColor = "#A78BFA";
+                        if (!json.Contains("\"contrast\"")) cfg.contrast = 50;
+                        cfg.contrast = Math.Max(0, Math.Min(100, cfg.contrast));
+                        if (cfg.wallpaperPath == null) cfg.wallpaperPath = "";
+                        if (string.IsNullOrEmpty(cfg.wallpaperShowOn)) cfg.wallpaperShowOn = "all";
+                        if (string.IsNullOrEmpty(cfg.wallpaperEffect)) cfg.wallpaperEffect = "none";
+                        if (string.IsNullOrEmpty(cfg.wallpaperScaling)) cfg.wallpaperScaling = "fill";
+                        if (!json.Contains("\"wallpaperOpacity\"")) cfg.wallpaperOpacity = 70;
+                        cfg.wallpaperOpacity = Math.Max(0, Math.Min(100, cfg.wallpaperOpacity));
+                        if (!json.Contains("\"wallpaperSettingsOpacity\"")) cfg.wallpaperSettingsOpacity = 30;
+                        cfg.wallpaperSettingsOpacity = Math.Max(0, Math.Min(100, cfg.wallpaperSettingsOpacity));
+                        cfg.wallpaperBlur = Math.Max(0, Math.Min(30, cfg.wallpaperBlur));
+                        if (!json.Contains("\"wallpaperSmoothFade\"")) cfg.wallpaperSmoothFade = true;
                         if (string.IsNullOrEmpty(cfg.backupFormat)) cfg.backupFormat = "both";
                         if (cfg.roots == null || cfg.roots.Count == 0)
                         {
@@ -2250,7 +2920,7 @@ namespace SaveroApp
                 docSb.AppendLine("  ИНСТРУКЦИЯ ПО РУЧНОМУ ВОССТАНОВЛЕНИЮ: " + item.name);
                 docSb.AppendLine("================================================================================");
                 docSb.AppendLine();
-                docSb.AppendLine("Вы можете скопировать эти файлы руками без помощи программы SAVERO:");
+                docSb.AppendLine("Вы можете скопировать эти файлы руками без помощи программы ClearCore:");
                 docSb.AppendLine();
 
                 var batSb = new StringBuilder();
@@ -3101,6 +3771,305 @@ namespace SaveroApp
         }
     }
 
+    public class ThemePresetInfo
+    {
+        public string Name;
+        public string AccentHex;
+        public string BackgroundHex;
+        public string TextHex;
+        public bool IsLight;
+    }
+
+    public static class AppearanceHelper
+    {
+        public static List<ThemePresetInfo> GetThemePresets()
+        {
+            return new List<ThemePresetInfo>
+            {
+                new ThemePresetInfo { Name = "ClearCore Midnight", AccentHex = "#818CF8", BackgroundHex = "#0F1117", TextHex = "#F1F5F9", IsLight = false },
+                new ThemePresetInfo { Name = "Ube Chiffon", AccentHex = "#B69CF0", BackgroundHex = "#17141F", TextHex = "#F6F0F2", IsLight = false },
+                new ThemePresetInfo { Name = "Cyber Cyan", AccentHex = "#38BDF8", BackgroundHex = "#0B1220", TextHex = "#F0F9FF", IsLight = false },
+                new ThemePresetInfo { Name = "Emerald Dark", AccentHex = "#34D399", BackgroundHex = "#0C1514", TextHex = "#ECFDF5", IsLight = false },
+                new ThemePresetInfo { Name = "Rose Dusk", AccentHex = "#FB7185", BackgroundHex = "#191217", TextHex = "#FFF1F2", IsLight = false },
+                new ThemePresetInfo { Name = "Clean Daylight", AccentHex = "#4F46E5", BackgroundHex = "#F1F5F9", TextHex = "#0F172A", IsLight = true }
+            };
+        }
+
+        public static bool ResolveIsLight(AppConfig cfg)
+        {
+            if (cfg == null) return false;
+            string mode = string.IsNullOrEmpty(cfg.themeMode) ? cfg.theme : cfg.themeMode;
+            if (mode == "light") return true;
+            if (mode == "system")
+            {
+                try
+                {
+                    using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                    {
+                        if (key != null)
+                        {
+                            object val = key.GetValue("AppsUseLightTheme");
+                            if (val != null) return Convert.ToInt32(val) == 1;
+                        }
+                    }
+                }
+                catch { }
+            }
+            return false;
+        }
+
+        public static System.Windows.Media.Color ParseHexColor(string hex, System.Windows.Media.Color fallback)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(hex)) return fallback;
+                string h = hex.Trim().TrimStart('#');
+                if (h.Length == 6)
+                {
+                    byte r = Convert.ToByte(h.Substring(0, 2), 16);
+                    byte g = Convert.ToByte(h.Substring(2, 2), 16);
+                    byte b = Convert.ToByte(h.Substring(4, 2), 16);
+                    return System.Windows.Media.Color.FromRgb(r, g, b);
+                }
+                if (h.Length == 8)
+                {
+                    byte a = Convert.ToByte(h.Substring(0, 2), 16);
+                    byte r = Convert.ToByte(h.Substring(2, 2), 16);
+                    byte g = Convert.ToByte(h.Substring(4, 2), 16);
+                    byte b = Convert.ToByte(h.Substring(6, 2), 16);
+                    return System.Windows.Media.Color.FromArgb(a, r, g, b);
+                }
+            }
+            catch { }
+            return fallback;
+        }
+
+        public static string ColorToHex(System.Windows.Media.Color c)
+        {
+            return string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B);
+        }
+
+        public static System.Windows.Media.Color AdjustColor(System.Windows.Media.Color c, int delta)
+        {
+            int r = Math.Max(0, Math.Min(255, c.R + delta));
+            int g = Math.Max(0, Math.Min(255, c.G + delta));
+            int b = Math.Max(0, Math.Min(255, c.B + delta));
+            return System.Windows.Media.Color.FromArgb(c.A, (byte)r, (byte)g, (byte)b);
+        }
+
+        public static System.Windows.Media.Imaging.BitmapImage BuildWallpaperSource(string filePath, string effect)
+        {
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return null;
+            try
+            {
+                byte[] fileBytes = File.ReadAllBytes(filePath);
+                using (var rawStream = new MemoryStream(fileBytes))
+                using (var orig = new System.Drawing.Bitmap(rawStream))
+                {
+                    int maxDim = (effect == "dithering" || effect == "ascii" || effect == "halftone") ? 1280 : 1920;
+                    int w = orig.Width;
+                    int h = orig.Height;
+                    if (w > maxDim || h > maxDim)
+                    {
+                        double ratio = Math.Min((double)maxDim / w, (double)maxDim / h);
+                        w = Math.Max(1, (int)(w * ratio));
+                        h = Math.Max(1, (int)(h * ratio));
+                    }
+
+                    using (var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                    {
+                        using (var g = System.Drawing.Graphics.FromImage(bmp))
+                        {
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g.DrawImage(orig, 0, 0, w, h);
+                        }
+
+                        if (effect == "dithering")
+                        {
+                            ApplyBayerDithering(bmp);
+                            return BitmapToFrozenImage(bmp);
+                        }
+                        if (effect == "scanlines")
+                        {
+                            ApplyScanlines(bmp);
+                            return BitmapToFrozenImage(bmp);
+                        }
+                        if (effect == "halftone")
+                        {
+                            using (var ht = ApplyHalftone(bmp))
+                                return BitmapToFrozenImage(ht);
+                        }
+                        if (effect == "ascii")
+                        {
+                            using (var asc = ApplyAscii(bmp))
+                                return BitmapToFrozenImage(asc);
+                        }
+                        return BitmapToFrozenImage(bmp);
+                    }
+                }
+            }
+            catch { return null; }
+        }
+
+        private static System.Windows.Media.Imaging.BitmapImage BitmapToFrozenImage(System.Drawing.Bitmap bmp)
+        {
+            using (var ms = new MemoryStream())
+            {
+                bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                ms.Position = 0;
+                var bi = new System.Windows.Media.Imaging.BitmapImage();
+                bi.BeginInit();
+                bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bi.StreamSource = ms;
+                bi.EndInit();
+                bi.Freeze();
+                return bi;
+            }
+        }
+
+        private static void ApplyBayerDithering(System.Drawing.Bitmap bmp)
+        {
+            int[,] bayer = new int[4, 4]
+            {
+                {  0,  8,  2, 10 },
+                { 12,  4, 14,  6 },
+                {  3, 11,  1,  9 },
+                { 15,  7, 13,  5 }
+            };
+            var rect = new System.Drawing.Rectangle(0, 0, bmp.Width, bmp.Height);
+            var data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                int stride = data.Stride;
+                int total = Math.Abs(stride) * bmp.Height;
+                byte[] buf = new byte[total];
+                Marshal.Copy(data.Scan0, buf, 0, total);
+                for (int y = 0; y < bmp.Height; y++)
+                {
+                    int rowOffset = y * stride;
+                    int by = y & 3;
+                    for (int x = 0; x < bmp.Width; x++)
+                    {
+                        int idx = rowOffset + (x << 2);
+                        int threshold = ((bayer[by, x & 3] - 8) * 14);
+                        for (int c = 0; c < 3; c++)
+                        {
+                            int val = buf[idx + c] + threshold;
+                            int quant = ((Math.Max(0, Math.Min(255, val)) + 31) >> 6) * 85;
+                            buf[idx + c] = (byte)Math.Max(0, Math.Min(255, quant));
+                        }
+                    }
+                }
+                Marshal.Copy(buf, 0, data.Scan0, total);
+            }
+            finally { bmp.UnlockBits(data); }
+        }
+
+        private static void ApplyScanlines(System.Drawing.Bitmap bmp)
+        {
+            var rect = new System.Drawing.Rectangle(0, 0, bmp.Width, bmp.Height);
+            var data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                int stride = data.Stride;
+                int total = Math.Abs(stride) * bmp.Height;
+                byte[] buf = new byte[total];
+                Marshal.Copy(data.Scan0, buf, 0, total);
+                for (int y = 0; y < bmp.Height; y++)
+                {
+                    if (y % 3 != 0) continue;
+                    int rowOffset = y * stride;
+                    for (int x = 0; x < bmp.Width; x++)
+                    {
+                        int idx = rowOffset + (x << 2);
+                        buf[idx] = (byte)(buf[idx] * 0.42);
+                        buf[idx + 1] = (byte)(buf[idx + 1] * 0.42);
+                        buf[idx + 2] = (byte)(buf[idx + 2] * 0.42);
+                    }
+                }
+                Marshal.Copy(buf, 0, data.Scan0, total);
+            }
+            finally { bmp.UnlockBits(data); }
+        }
+
+        private static System.Drawing.Bitmap ApplyHalftone(System.Drawing.Bitmap src)
+        {
+            int w = src.Width, h = src.Height;
+            var dst = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var rect = new System.Drawing.Rectangle(0, 0, w, h);
+            var data = src.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            byte[] buf = new byte[Math.Abs(data.Stride) * h];
+            Marshal.Copy(data.Scan0, buf, 0, buf.Length);
+            int stride = data.Stride;
+            src.UnlockBits(data);
+
+            using (var g = System.Drawing.Graphics.FromImage(dst))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(System.Drawing.Color.FromArgb(14, 16, 22));
+                int step = 8;
+                for (int y = 0; y < h; y += step)
+                {
+                    for (int x = 0; x < w; x += step)
+                    {
+                        int sx = Math.Min(w - 1, x + step / 2);
+                        int sy = Math.Min(h - 1, y + step / 2);
+                        int idx = sy * stride + (sx << 2);
+                        byte b = buf[idx], gr = buf[idx + 1], r = buf[idx + 2];
+                        double lum = (0.299 * r + 0.587 * gr + 0.114 * b) / 255.0;
+                        float diam = (float)(lum * (step - 0.5));
+                        if (diam < 1.0f) continue;
+                        using (var br = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, r, gr, b)))
+                        {
+                            float cx = x + (step - diam) * 0.5f;
+                            float cy = y + (step - diam) * 0.5f;
+                            g.FillEllipse(br, cx, cy, diam, diam);
+                        }
+                    }
+                }
+            }
+            return dst;
+        }
+
+        private static System.Drawing.Bitmap ApplyAscii(System.Drawing.Bitmap src)
+        {
+            int w = src.Width, h = src.Height;
+            var dst = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var rect = new System.Drawing.Rectangle(0, 0, w, h);
+            var data = src.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            byte[] buf = new byte[Math.Abs(data.Stride) * h];
+            Marshal.Copy(data.Scan0, buf, 0, buf.Length);
+            int stride = data.Stride;
+            src.UnlockBits(data);
+
+            const string ramp = " .:-=+*#%@";
+            using (var g = System.Drawing.Graphics.FromImage(dst))
+            using (var font = new System.Drawing.Font("Consolas", 8f, System.Drawing.FontStyle.Bold))
+            {
+                g.Clear(System.Drawing.Color.FromArgb(12, 14, 20));
+                int stepX = 8, stepY = 11;
+                for (int y = 0; y < h; y += stepY)
+                {
+                    for (int x = 0; x < w; x += stepX)
+                    {
+                        int sx = Math.Min(w - 1, x + stepX / 2);
+                        int sy = Math.Min(h - 1, y + stepY / 2);
+                        int idx = sy * stride + (sx << 2);
+                        byte b = buf[idx], gr = buf[idx + 1], r = buf[idx + 2];
+                        double lum = (0.299 * r + 0.587 * gr + 0.114 * b) / 255.0;
+                        int ci = Math.Max(0, Math.Min(ramp.Length - 1, (int)(lum * (ramp.Length - 1))));
+                        if (ci == 0) continue;
+                        using (var br = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, r, gr, b)))
+                        {
+                            g.DrawString(ramp[ci].ToString(), font, br, x, y);
+                        }
+                    }
+                }
+            }
+            return dst;
+        }
+    }
+
     public class ProgramDetectionResult
     {
         public string ExePath;
@@ -3110,5 +4079,141 @@ namespace SaveroApp
         public List<string> Paths = new List<string>();
         public List<string> RegistryKeys = new List<string>();
         public string StatusMessage;
+    }
+
+    public class AppUpdateInfo
+    {
+        public bool UpdateAvailable;
+        public string CurrentVersion;
+        public string LatestVersion;
+        public string DownloadUrl;
+        public string ReleaseUrl;
+    }
+
+    public static class UpdateManager
+    {
+        public const string CURRENT_VERSION = "1.0.0";
+        public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/Savero/releases/latest";
+
+        public static AppUpdateInfo CheckForUpdates()
+        {
+            var res = new AppUpdateInfo
+            {
+                UpdateAvailable = false,
+                CurrentVersion = CURRENT_VERSION,
+                LatestVersion = CURRENT_VERSION
+            };
+
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var req = (HttpWebRequest)WebRequest.Create(LATEST_RELEASE_API);
+                req.Method = "GET";
+                req.UserAgent = "ClearCore-Updater/" + CURRENT_VERSION;
+                req.Accept = "application/vnd.github+json";
+                req.Timeout = 10000;
+
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                {
+                    string json = sr.ReadToEnd();
+                    var ser = new JavaScriptSerializer();
+                    var data = ser.Deserialize<Dictionary<string, object>>(json);
+                    if (data == null) return res;
+
+                    string tag = data.ContainsKey("tag_name") ? Convert.ToString(data["tag_name"]) : "";
+                    string cleanRemote = tag.Trim().TrimStart('v', 'V');
+                    res.LatestVersion = cleanRemote;
+                    res.ReleaseUrl = data.ContainsKey("html_url") ? Convert.ToString(data["html_url"]) : "https://github.com/reonsyy/Savero/releases/latest";
+
+                    if (data.ContainsKey("assets") && data["assets"] is object[])
+                    {
+                        foreach (var obj in (object[])data["assets"])
+                        {
+                            var asset = obj as Dictionary<string, object>;
+                            if (asset == null) continue;
+                            string assetName = asset.ContainsKey("name") ? Convert.ToString(asset["name"]) : "";
+                            if (assetName.Equals("ClearCore.exe", StringComparison.OrdinalIgnoreCase) || assetName.Equals("Savero.exe", StringComparison.OrdinalIgnoreCase))
+                            {
+                                res.DownloadUrl = asset.ContainsKey("browser_download_url") ? Convert.ToString(asset["browser_download_url"]) : "";
+                                break;
+                            }
+                        }
+                    }
+
+                    Version vLocal, vRemote;
+                    if (Version.TryParse(CURRENT_VERSION, out vLocal) && Version.TryParse(cleanRemote, out vRemote))
+                    {
+                        res.UpdateAvailable = vRemote > vLocal && !string.IsNullOrEmpty(res.DownloadUrl);
+                    }
+                }
+            }
+            catch { }
+
+            return res;
+        }
+
+        public static string DownloadAndApplyUpdate(string downloadUrl)
+        {
+            if (string.IsNullOrEmpty(downloadUrl))
+                return "Download URL is empty.";
+
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+                string tempExe = Path.Combine(Path.GetTempPath(), "ClearCore_update.exe");
+                string batPath = Path.Combine(Path.GetTempPath(), "clearcore_apply_update.bat");
+
+                if (File.Exists(tempExe)) File.Delete(tempExe);
+
+                var req = (HttpWebRequest)WebRequest.Create(downloadUrl);
+                req.Method = "GET";
+                req.UserAgent = "ClearCore-Updater/" + CURRENT_VERSION;
+                req.AllowAutoRedirect = true;
+                req.Timeout = 60000;
+
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var rs = resp.GetResponseStream())
+                using (var fs = File.Create(tempExe))
+                {
+                    rs.CopyTo(fs);
+                }
+
+                var fi = new FileInfo(tempExe);
+                if (!fi.Exists || fi.Length < 100000)
+                    return "Downloaded file is incomplete or corrupted.";
+
+                string bat = string.Join("\r\n", new[]
+                {
+                    "@echo off",
+                    "ping 127.0.0.1 -n 2 > nul",
+                    ":retry",
+                    "move /y \"" + tempExe + "\" \"" + currentExe + "\" > nul 2>&1",
+                    "if errorlevel 1 (",
+                    "  ping 127.0.0.1 -n 2 > nul",
+                    "  goto retry",
+                    ")",
+                    "start \"\" \"" + currentExe + "\"",
+                    "del \"%~f0\""
+                });
+                File.WriteAllText(batPath, bat, Encoding.Default);
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = "/c \"" + batPath + "\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                Process.Start(psi);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
     }
 }

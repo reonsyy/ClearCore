@@ -18,7 +18,7 @@ namespace SaveroApp
             {
                 "ru", new Dictionary<string, string>
                 {
-                    { "AppTitle", "SAVERO • Резервные копии игр и программ" },
+                    { "AppTitle", "ClearCore • Резервные копии игр и программ" },
                     { "AppSubtitle", "Резервное копирование игр и программ" },
                     { "TabScanner", "1. СКАНЕР ИГР" },
                     { "TabAddProgram", "2. ДОБАВИТЬ" },
@@ -32,12 +32,12 @@ namespace SaveroApp
                     { "BtnRestore", "🔄 Восстановить..." },
                     { "BtnScanGames", "1. Сканировать игры (12 500+)" },
 
-                    { "TabScannerTip", "1. Автоматический поиск сохранений на дисках по базе 12 500+ игр (PCGamingWiki)" },
-                    { "TabAddProgramTip", "2. Автопоиск программы по ярлыку (.lnk / .exe) или добавление своего пути, игры и ветки реестра вручную" },
-                    { "TabBackupTip", "3. Список отслеживаемых игр и программ для резервного копирования" },
-                    { "BtnBackupNowTip", "4. Запустить создание резервной копии всех отмеченных игр и программ прямо сейчас" },
-                    { "TabRestoreTip", "5. Восстановить сохранения игр и настройки программ из резервной копии" },
-                    { "BtnOpenStorageTip", "6. Открыть папку на диске, где хранятся созданные бэкапы и архивы" },
+                    { "TabScannerTip", "Сканер игр — автоматический поиск сохранений по базе 12 500+ игр (PCGamingWiki)" },
+                    { "TabAddProgramTip", "Добавить программу / игру по ярлыку (.lnk / .exe) или свой путь / ветку реестра вручную" },
+                    { "TabBackupTip", "Список отслеживаемых игр и программ для резервного копирования" },
+                    { "BtnBackupNowTip", "Создать резервную копию всех отмеченных игр и программ прямо сейчас" },
+                    { "TabRestoreTip", "Восстановить сохранения игр и настройки программ из резервной копии" },
+                    { "BtnOpenStorageTip", "Открыть папку на диске, где хранятся созданные бэкапы и архивы" },
                     { "TabOtherTip", "Параметры приложения, расписание, облако и фильтры" },
                     { "TrackedItemsHeader", "Ваши игры и программы:" },
 
@@ -53,7 +53,7 @@ namespace SaveroApp
                     { "TotalItemsLabel", "Всего элементов: {0} (активно: {1})" },
 
                     { "EmptyTitle", "Список резервных копий пуст" },
-                    { "EmptySubtitle", "Нажмите «1. СКАНЕР ИГР» для поиска игр или «2. ДОБАВИТЬ» для автопоиска программ\nи добавления любых папок, файлов или веток реестра вручную." },
+                    { "EmptySubtitle", "Нажмите на значок поиска слева сверху для сканирования игр или «+» для добавления программ\nи любых папок, файлов или веток реестра вручную." },
 
                     { "CardGameBadge", "🎮 ИГРА" },
                     { "CardAppBadge", "💻 СОФТ" },
@@ -146,13 +146,13 @@ namespace SaveroApp
                     { "InfoScanningDesc", "Настройка алгоритма поиска сохранений: количество потоков процессора, фильтрация скриншотов из магазинов и исключение игр, которые уже автоматически синхронизируются через официальные облачные сервисы (Steam Cloud, Epic Games, GOG, EA, Uplay)." },
 
                     { "InfoBackupTitle", "Параметры создания копий (Резервирование)" },
-                    { "InfoBackupDesc", "ПОЛНОЕ РУКОВОДСТВО ПО ПАРАМЕТРАМ РЕЗЕРВИРОВАНИЯ:\n\n1. Хранить полных ZIP-архивов:\nСколько полных архивных копий сохранять на диске (от 1 до 30). Каждый полный архив содержит 100% файлов всех ваших сохранений. Когда создается новый архив сверх лимита, самый старый автоматически удаляется для экономии места.\n\n2. Дифференциальных копий:\nОблегченные промежуточные мини-архивы. Вместо полной копии всех файлов сохраняются только те файлы, которые реально изменились со времени последнего полного бэкапа.\n• 0 (рекомендуется) — отключено, каждый раз создается надежный полный архив.\n• 1–10 — количество быстрых промежуточных архивов между полными копиями.\n\n3. Формат сохранения:\n• Простой (папки): сейвы хранятся в виде открытых папок на диске (Storage\\Games и Storage\\Apps). Удобно сразу открывать и вручную смотреть/редактировать файлы.\n• ZIP-архив: упаковывает все сохранения в единый сжатый архив с датой. Защищает от случайных изменений и экономит место на диске.\n• Простой + ZIP-архив (по умолчанию): совмещает оба режима — у вас всегда есть и открытая свежая папка с файлами, и датированные ZIP-архивы в Storage\\Archives.\n\n4. Автоматический бэкап при входе в Windows:\nПри входе пользователя в систему программа тихо в фоне обновляет резервные копии.\n\n5. Автоматический бэкап перед выключением ПК:\nПри нажатии «Завершение работы» или перезагрузке Windows программа сохраняет актуальные сейвы перед выключением.\n\n6. Защита: не делать бэкап, если сейвы на диске были удалены:\nЗащита от потери данных. Если игра или программа была удалена, либо сейвы стёрлись с диска, Savero не перезапишет бэкап пустышкой, сохранив существующие резервные копии нетронутыми.\n\n7. Куда сохранять бэкапы (папка на диске):\nПо умолчанию указано «Storage» — бэкапы создаются прямо рядом с Savero.exe. Также можно указать путь на другой диск (например, E:\\Backups) или в папку облака." },
+                    { "InfoBackupDesc", "ПОЛНОЕ РУКОВОДСТВО ПО ПАРАМЕТРАМ РЕЗЕРВИРОВАНИЯ:\n\n1. Хранить полных ZIP-архивов:\nСколько полных архивных копий сохранять на диске (от 1 до 30). Каждый полный архив содержит 100% файлов всех ваших сохранений. Когда создается новый архив сверх лимита, самый старый автоматически удаляется для экономии места.\n\n2. Дифференциальных копий:\nОблегченные промежуточные мини-архивы. Вместо полной копии всех файлов сохраняются только те файлы, которые реально изменились со времени последнего полного бэкапа.\n• 0 (рекомендуется) — отключено, каждый раз создается надежный полный архив.\n• 1–10 — количество быстрых промежуточных архивов между полными копиями.\n\n3. Формат сохранения:\n• Простой (папки): сейвы хранятся в виде открытых папок на диске (Storage\\Games и Storage\\Apps). Удобно сразу открывать и вручную смотреть/редактировать файлы.\n• ZIP-архив: упаковывает все сохранения в единый сжатый архив с датой. Защищает от случайных изменений и экономит место на диске.\n• Простой + ZIP-архив (по умолчанию): совмещает оба режима — у вас всегда есть и открытая свежая папка с файлами, и датированные ZIP-архивы в Storage\\Archives.\n\n4. Автоматический бэкап при входе в Windows:\nПри входе пользователя в систему программа тихо в фоне обновляет резервные копии.\n\n5. Автоматический бэкап перед выключением ПК:\nПри нажатии «Завершение работы» или перезагрузке Windows программа сохраняет актуальные сейвы перед выключением.\n\n6. Защита: не делать бэкап, если сейвы на диске были удалены:\nЗащита от потери данных. Если игра или программа была удалена, либо сейвы стёрлись с диска, ClearCore не перезапишет бэкап пустышкой, сохранив существующие резервные копии нетронутыми.\n\n7. Куда сохранять бэкапы (папка на диске):\nПо умолчанию указано «Storage» — бэкапы создаются прямо рядом с ClearCore.exe. Также можно указать путь на другой диск (например, E:\\Backups) или в папку облака." },
 
                     { "InfoManifestTitle", "Манифест (База 12 500+ игр)" },
                     { "InfoManifestDesc", "База знаний PCGamingWiki (12 500+ игр), содержащая проверенные пути к сохранениям и веткам реестра Windows. Кнопка «Обновить манифест» скачивает самую свежую версию базы с официального репозитория GitHub." },
 
                     { "InfoCloudTitle", "Облачное хранилище (Rclone)" },
-                    { "InfoCloudDesc", "ПОЛНОЕ РУКОВОДСТВО ПО ОБЛАЧНОМУ ХРАНИЛИЩУ:\n\n1. Утилита Rclone:\nБесплатная надежная программа с открытым исходным кодом, выступающая мостом между Savero и 40+ облачными сервисами (Google Drive, Яндекс.Диск, OneDrive, Dropbox, MEGA, Mail.ru Облако, WebDAV и др.).\n\n2. Облачный диск (Remote):\nНазвание вашего подключенного облака в Rclone (например, «gdrive:» или «yandex:»). Когда вы один раз подключаете облачный аккаунт через команду rclone config, ему присваивается имя (Remote). Выбирая его в этом списке, вы указываете Savero, на какой именно облачный диск отправлять бэкапы.\n\n3. Параметры Rclone (--fast-list --ignore-checksum):\nКоманды ускорения и оптимизации передачи файлов:\n• --fast-list: получает дерево каталогов облака одним общим запросом вместо сотен медленных обращений по отдельным папкам (ускоряет работу в разы).\n• --ignore-checksum: сравнивает файлы по дате изменения и размеру без медленного подсчета тяжелых хэш-сумм, что экономит процессор и трафик.\n\n4. Отправлять в облако автоматически после каждого бэкапа:\nЕсли галочка включена, после завершения любого бэкапа (по кнопке, при входе в систему или перед выключением ПК) Savero автоматически и тихо выгрузит свежие архивы на ваш облачный диск. Если интернета нет, бэкап сохранится локально на диске и выгрузится при следующем подключении." },
+                    { "InfoCloudDesc", "ПОЛНОЕ РУКОВОДСТВО ПО ОБЛАЧНОМУ ХРАНИЛИЩУ:\n\n1. Утилита Rclone:\nБесплатная надежная программа с открытым исходным кодом, выступающая мостом между ClearCore и 40+ облачными сервисами (Google Drive, Яндекс.Диск, OneDrive, Dropbox, MEGA, Mail.ru Облако, WebDAV и др.).\n\n2. Облачный диск (Remote):\nНазвание вашего подключенного облака в Rclone (например, «gdrive:» или «yandex:»). Когда вы один раз подключаете облачный аккаунт через команду rclone config, ему присваивается имя (Remote). Выбирая его в этом списке, вы указываете ClearCore, на какой именно облачный диск отправлять бэкапы.\n\n3. Параметры Rclone (--fast-list --ignore-checksum):\nКоманды ускорения и оптимизации передачи файлов:\n• --fast-list: получает дерево каталогов облака одним общим запросом вместо сотен медленных обращений по отдельным папкам (ускоряет работу в разы).\n• --ignore-checksum: сравнивает файлы по дате изменения и размеру без медленного подсчета тяжелых хэш-сумм, что экономит процессор и трафик.\n\n4. Отправлять в облако автоматически после каждого бэкапа:\nЕсли галочка включена, после завершения любого бэкапа (по кнопке, при входе в систему или перед выключением ПК) ClearCore автоматически и тихо выгрузит свежие архивы на ваш облачный диск. Если интернета нет, бэкап сохранится локально на диске и выгрузится при следующем подключении." },
 
                     { "InfoRootsTitle", "Корневые папки установки для игр" },
                     { "InfoRootsDesc", "Каталоги установки (библиотеки Steam, Epic Games, GOG, любые пользовательские папки с играми), в которых сканер ищет установленные игры. Вы можете добавлять любые свои папки через кнопку «➕ Добавить корневую папку»." },
@@ -165,7 +165,7 @@ namespace SaveroApp
 
                     // Checkbox Tooltips (RU)
                     { "ChkBgAnimDesc", "Плавная интерактивная анимация созвездия с оригами-гранями на фоне (в стиле Nova). Точки притягиваются курсором мыши и отскакивают от краёв. Оптимизировано для минимальной нагрузки (менее 1% CPU)." },
-                    { "AutoCheckUpdatesDesc", "При запуске программы автоматически проверять наличие новых версий Savero на GitHub и уведомлять о доступных обновлениях." },
+                    { "AutoCheckUpdatesDesc", "При запуске программы автоматически проверять наличие новых версий ClearCore на GitHub и уведомлять о доступных обновлениях." },
                     { "OverrideMaxThreadsDesc", "Позволяет вручную ограничить или увеличить количество параллельных потоков процессора для сканирования и бэкапа (для применения требуется перезапуск программы)." },
                     { "ExcludeScreenshotsDesc", "Не включать в резервные копии пользовательские скриншоты игр, созданные встроенными средствами магазинов (Steam, Epic и др.), экономя место на диске." },
                     { "ShowDeselectedDesc", "Отображать в списке игры и программы, для которых снята галочка создания резервной копии." },
@@ -188,16 +188,63 @@ namespace SaveroApp
                     { "RetentionFullDesc", "Количество полных архивных слепков, которые программа хранит на диске. При создании архива сверх лимита самый старый архив автоматически удаляется, экономя место." },
                     { "RetentionDiffDesc", "Дифференциальная копия — это легкий мини-архив, куда сохраняются только те файлы, которые изменились со времени последнего полного бэкапа.\n• 0 (по умолчанию): отключено, каждый раз создается надежный полный архив.\n• 1–10: количество быстрых промежуточных архивов между полными копиями." },
                     { "FormatDesc", "Формат сохранения резервных копий:\n• Простой (папки): открытые папки на диске (Storage\\Games и Storage\\Apps). Удобно сразу открывать и смотреть/редактировать файлы.\n• ZIP-архив: упаковывает все сохранения в один сжатый файл с датой. Защищает от случайных изменений и экономит место.\n• Простой + ZIP-архив (по умолчанию): сохраняет и открытую папку, и создает ZIP-архив." },
-                    { "StoragePathDesc", "Целевая папка для резервных копий.\nПо умолчанию «Storage» — бэкапы создаются прямо рядом с Savero.exe. Также можно указать путь на другой диск (например, E:\\Backups) или в папку облака." },
+                    { "StoragePathDesc", "Целевая папка для резервных копий.\nПо умолчанию «Storage» — бэкапы создаются прямо рядом с ClearCore.exe. Также можно указать путь на другой диск (например, E:\\Backups) или в папку облака." },
                     { "CloudRemoteDesc", "Имя вашего подключенного облачного хранилища в Rclone (например, gdrive: или yandex:). Задается при первой настройке через rclone config." },
                     { "CloudArgsDesc", "Системные флаги для ускорения передачи файлов в Rclone:\n• --fast-list: получает дерево каталогов одним запросом (ускоряет работу в разы).\n• --ignore-checksum: сравнивает файлы по дате и размеру без вычисления хэшей." },
-                    { "RclonePathDesc", "Путь к исполняемому файлу rclone.exe. Если положить rclone.exe в папку с Savero, программа найдет его автоматически." }
+                    { "RclonePathDesc", "Путь к исполняемому файлу rclone.exe. Если положить rclone.exe в папку с ClearCore, программа найдет его автоматически." },
+
+                    // Settings tabs & Appearance
+                    { "SettingsTitle", "Настройки" },
+                    { "SettingsTabGeneral", "Общие" },
+                    { "SettingsTabAppearance", "Оформление" },
+                    { "GeneralSubtitle", "Язык, сканирование, расписание, облако и пути." },
+                    { "AppearanceSubtitle", "Как ClearCore выглядит на этом устройстве." },
+                    { "AppearanceSectionVisual", "Внешний вид" },
+                    { "ModeLabel", "Режим" },
+                    { "ModeLight", "Светлая" },
+                    { "ModeDark", "Тёмная" },
+                    { "ModeSystem", "Системная" },
+                    { "ThemePresetLabel", "Тема" },
+                    { "ThemeCustom", "Своя (Custom)" },
+                    { "AccentLabel", "Акцент" },
+                    { "BackgroundLabel", "Фон" },
+                    { "TextColorLabel", "Текст" },
+                    { "ContrastLabel", "Контраст" },
+                    { "GlassThemeLabel", "Стеклянная тема" },
+                    { "BadgeBeta", "BETA" },
+                    { "AnimatedBgLabel", "Анимированный фон (Оригами-созвездие)" },
+                    { "WallpaperTitle", "Обои" },
+                    { "BadgeNew", "Новое" },
+                    { "BtnChooseWallpaper", "Выбрать" },
+                    { "BtnReplaceWallpaper", "Заменить" },
+                    { "BtnRemoveWallpaper", "Удалить" },
+                    { "PreviewMainLabel", "Предпросмотр главного экрана" },
+                    { "PreviewSettingsLabel", "Предпросмотр в настройках" },
+                    { "PreviewMainPlaceholder", "Ваши игры и программы" },
+                    { "PreviewSettingsOverlayText", "Интерфейс остаётся хорошо видимым поверх обоев." },
+                    { "WallpaperShowOnLabel", "Показывать" },
+                    { "ShowOnAll", "На всех экранах" },
+                    { "ShowOnMain", "Только на главном экране" },
+                    { "WallpaperEffectLabel", "Эффект" },
+                    { "EffectNone", "Нет" },
+                    { "EffectDithering", "Дизеринг" },
+                    { "EffectAscii", "ASCII" },
+                    { "EffectHalftone", "Полутон" },
+                    { "EffectScanlines", "Строки развёртки" },
+                    { "WallpaperScalingLabel", "Масштабирование изображения" },
+                    { "ScaleFill", "Заполнить" },
+                    { "ScaleFit", "Вместить" },
+                    { "ScaleStretch", "Растянуть" },
+                    { "WallpaperVisibilityLabel", "Видимость" },
+                    { "WallpaperSettingsVisibilityLabel", "Видимость в настройках" },
+                    { "WallpaperBlurLabel", "Размытие изображения" },
+                    { "WallpaperSmoothFadeLabel", "Плавный переход к фону" }
                 }
             },
             {
                 "en", new Dictionary<string, string>
                 {
-                    { "AppTitle", "SAVERO • Game & App Backup" },
+                    { "AppTitle", "ClearCore • Game & App Backup" },
                     { "AppSubtitle", "Backup of games and programs" },
                     { "TabScanner", "1. GAME SCANNER" },
                     { "TabAddProgram", "2. ADD ITEM" },
@@ -211,12 +258,12 @@ namespace SaveroApp
                     { "BtnRestore", "🔄 Restore..." },
                     { "BtnScanGames", "1. Scan Games (12,500+)" },
 
-                    { "TabScannerTip", "1. Automatically detect game saves across drives via PCGamingWiki (12,500+ games)" },
-                    { "TabAddProgramTip", "2. Auto-detect program data from shortcut (.lnk / .exe) or manually add any game, folder, or registry key" },
-                    { "TabBackupTip", "3. View the list of your tracked games and applications" },
-                    { "BtnBackupNowTip", "4. Create a fresh backup of all selected games and apps now" },
-                    { "TabRestoreTip", "5. Restore game saves, configs, and registry from backups" },
-                    { "BtnOpenStorageTip", "6. Open backup storage folder in Windows Explorer" },
+                    { "TabScannerTip", "Game Scanner — auto-detect game saves across drives via PCGamingWiki (12,500+ games)" },
+                    { "TabAddProgramTip", "Add program / game from shortcut (.lnk / .exe) or manually add any folder or registry key" },
+                    { "TabBackupTip", "View the list of your tracked games and applications" },
+                    { "BtnBackupNowTip", "Create a fresh backup of all selected games and apps now" },
+                    { "TabRestoreTip", "Restore game saves, configs, and registry from backups" },
+                    { "BtnOpenStorageTip", "Open backup storage folder in Windows Explorer" },
                     { "TabOtherTip", "Application settings: archives, autostart, cloud sync, exclusions, and roots" },
                     { "TrackedItemsHeader", "Your tracked games and apps:" },
 
@@ -232,7 +279,7 @@ namespace SaveroApp
                     { "TotalItemsLabel", "Total items: {0} (active: {1})" },
 
                     { "EmptyTitle", "Your backup list is empty" },
-                    { "EmptySubtitle", "Click «1. GAME SCANNER» to detect game saves or «2. ADD ITEM» for auto-detection\nand manually adding any custom folder, file, or registry key." },
+                    { "EmptySubtitle", "Click the search icon above to scan game saves or «+» for auto-detection\nand manually adding any custom folder, file, or registry key." },
 
                     { "CardGameBadge", "🎮 GAME" },
                     { "CardAppBadge", "💻 APP" },
@@ -325,26 +372,26 @@ namespace SaveroApp
                     { "InfoScanningDesc", "Save detection settings: CPU thread limit, filtering out store screenshots, and excluding games that already sync automatically via cloud providers (Steam Cloud, Epic Games, GOG, EA, Uplay)." },
 
                     { "InfoBackupTitle", "Backup Parameters (Options)" },
-                    { "InfoBackupDesc", "COMPLETE GUIDE TO BACKUP OPTIONS:\n\n1. Retain Full ZIP Archives:\nNumber of full archive snapshots stored on disk (1 to 30). Each full archive contains 100% of all tracked saves. When a new archive is created exceeding the limit, the oldest archive is automatically deleted to free disk space.\n\n2. Differential Copies:\nLightweight intermediate snapshots. Instead of saving all files, a differential copy only stores files that changed since the last full backup.\n• 0 (recommended) — disabled, always creates reliable full ZIP archives.\n• 1–10 — number of fast differential copies between full archives.\n\n3. Storage Format:\n• Plain (folders): saves files as open directories (Storage\\Games and Storage\\Apps) for direct access and editing.\n• ZIP Archive: bundles all saves into a single compressed file with date stamp. Protects against accidental corruption and saves space.\n• Plain + ZIP (default): saves both open folders and timestamped ZIP archives in Storage\\Archives.\n\n4. Automatic Backup on Windows Logon:\nSilently updates backups in background when you log into Windows.\n\n5. Automatic Backup before Shutdown:\nAutomatically backs up fresh save files when Windows starts shutting down or rebooting.\n\n6. Data Loss Protection (onlyConstructive):\nIf a game was uninstalled or saves deleted from disk, Savero will not overwrite your backup with missing data, preserving existing backups intact.\n\n7. Target Backup Folder:\nDefault is 'Storage' next to Savero.exe. You can also specify any external drive (e.g. E:\\Backups) or cloud folder." },
+                    { "InfoBackupDesc", "COMPLETE GUIDE TO BACKUP OPTIONS:\n\n1. Retain Full ZIP Archives:\nNumber of full archive snapshots stored on disk (1 to 30). Each full archive contains 100% of all tracked saves. When a new archive is created exceeding the limit, the oldest archive is automatically deleted to free disk space.\n\n2. Differential Copies:\nLightweight intermediate snapshots. Instead of saving all files, a differential copy only stores files that changed since the last full backup.\n• 0 (recommended) — disabled, always creates reliable full ZIP archives.\n• 1–10 — number of fast differential copies between full archives.\n\n3. Storage Format:\n• Plain (folders): saves files as open directories (Storage\\Games and Storage\\Apps) for direct access and editing.\n• ZIP Archive: bundles all saves into a single compressed file with date stamp. Protects against accidental corruption and saves space.\n• Plain + ZIP (default): saves both open folders and timestamped ZIP archives in Storage\\Archives.\n\n4. Automatic Backup on Windows Logon:\nSilently updates backups in background when you log into Windows.\n\n5. Automatic Backup before Shutdown:\nAutomatically backs up fresh save files when Windows starts shutting down or rebooting.\n\n6. Data Loss Protection (onlyConstructive):\nIf a game was uninstalled or saves deleted from disk, ClearCore will not overwrite your backup with missing data, preserving existing backups intact.\n\n7. Target Backup Folder:\nDefault is 'Storage' next to ClearCore.exe. You can also specify any external drive (e.g. E:\\Backups) or cloud folder." },
 
                     { "InfoManifestTitle", "Manifest (12,500+ Games)" },
                     { "InfoManifestDesc", "The PCGamingWiki database (12,500+ games) containing verified save locations and Windows registry keys. The 'Update manifest' button downloads the latest database from GitHub." },
 
                     { "InfoCloudTitle", "Cloud Storage (Rclone)" },
-                    { "InfoCloudDesc", "COMPLETE GUIDE TO CLOUD STORAGE:\n\n1. Rclone Utility:\nA free, open-source command-line tool connecting Savero to 40+ cloud providers (Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, WebDAV, etc.).\n\n2. Cloud Remote:\nThe name of your configured cloud remote in Rclone (e.g. 'gdrive:' or 'yandex:'), set up via 'rclone config'.\n\n3. Rclone Arguments (--fast-list --ignore-checksum):\nPerformance flags:\n• --fast-list: queries directory trees in single bulk API requests.\n• --ignore-checksum: compares files by modification date and size without heavy hashing.\n\n4. Upload Automatically after each Backup:\nWhen enabled, Savero will upload fresh archives to your remote cloud disk right after local backup finishes." },
+                    { "InfoCloudDesc", "COMPLETE GUIDE TO CLOUD STORAGE:\n\n1. Rclone Utility:\nA free, open-source command-line tool connecting ClearCore to 40+ cloud providers (Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, WebDAV, etc.).\n\n2. Cloud Remote:\nThe name of your configured cloud remote in Rclone (e.g. 'gdrive:' or 'yandex:'), set up via 'rclone config'.\n\n3. Rclone Arguments (--fast-list --ignore-checksum):\nPerformance flags:\n• --fast-list: queries directory trees in single bulk API requests.\n• --ignore-checksum: compares files by modification date and size without heavy hashing.\n\n4. Upload Automatically after each Backup:\nWhen enabled, ClearCore will upload fresh archives to your remote cloud disk right after local backup finishes." },
 
                     { "InfoRootsTitle", "Game Installation Root Folders" },
                     { "InfoRootsDesc", "Game installation directories (Steam libraries, Epic Games, GOG, custom game folders) where the scanner detects installed games. You can add any custom game folders using the '➕ Add Root Folder' button." },
 
                     { "InfoExclusionsTitle", "Backup Exclusions" },
-                    { "InfoExclusionsDesc", "Blacklist of paths, files, or registry keys that Savero should completely ignore during backup operations (e.g., temporary shader caches, crash dumps, or log files)." },
+                    { "InfoExclusionsDesc", "Blacklist of paths, files, or registry keys that ClearCore should completely ignore during backup operations (e.g., temporary shader caches, crash dumps, or log files)." },
 
                     { "InfoRedirectsTitle", "Redirects" },
                     { "InfoRedirectsDesc", "Path redirection rules for transferring saves between different computers when the game is installed in a different location or drive." },
 
                     // Checkbox Tooltips (EN)
                     { "ChkBgAnimDesc", "Smooth interactive drifting constellation with translucent origami facets on the background (Nova style). Reacts to mouse movements and clicks. Highly optimized (< 1% CPU)." },
-                    { "AutoCheckUpdatesDesc", "Automatically check for newer Savero releases on GitHub at application launch and notify if an update is available." },
+                    { "AutoCheckUpdatesDesc", "Automatically check for newer ClearCore releases on GitHub at application launch and notify if an update is available." },
                     { "OverrideMaxThreadsDesc", "Allows manually overriding the number of CPU threads used for parallel game scanning and backup (requires application restart)." },
                     { "ExcludeScreenshotsDesc", "Do not include launcher-specific screenshots (Steam, Epic, etc.) in backups to save disk storage." },
                     { "ShowDeselectedDesc", "Show games and apps in the list even if backup is disabled for them." },
@@ -367,10 +414,57 @@ namespace SaveroApp
                     { "RetentionFullDesc", "Number of full ZIP archives kept on disk. When creating an archive exceeding the limit, the oldest archive is automatically deleted to save space." },
                     { "RetentionDiffDesc", "Differential backup is a lightweight archive storing only files changed since the last full backup.\n• 0 (default): disabled, always creates a reliable full archive.\n• 1–10: number of fast intermediate differential copies between full archives." },
                     { "FormatDesc", "Backup storage format:\n• Plain (folders): uncompressed folders (Storage\\Games and Storage\\Apps) for quick manual inspection.\n• ZIP archive: compresses everything into a timestamped ZIP file to save disk space.\n• Plain + ZIP (default): saves both open folders and timestamped archives." },
-                    { "StoragePathDesc", "Destination folder for backups.\nDefault is 'Storage' next to Savero.exe. You can also specify an external HDD (e.g. E:\\Backups) or cloud folder." },
+                    { "StoragePathDesc", "Destination folder for backups.\nDefault is 'Storage' next to ClearCore.exe. You can also specify an external HDD (e.g. E:\\Backups) or cloud folder." },
                     { "CloudRemoteDesc", "Name of your configured Rclone remote storage (e.g., gdrive: or yandex:), set up via 'rclone config'." },
                     { "CloudArgsDesc", "Rclone flags for faster synchronization:\n• --fast-list: queries directory trees in single bulk API requests.\n• --ignore-checksum: compares files by timestamp and size without slow hashing." },
-                    { "RclonePathDesc", "Path to rclone.exe. If placed next to Savero, it is detected automatically." }
+                    { "RclonePathDesc", "Path to rclone.exe. If placed next to ClearCore, it is detected automatically." },
+
+                    // Settings tabs & Appearance
+                    { "SettingsTitle", "Settings" },
+                    { "SettingsTabGeneral", "General" },
+                    { "SettingsTabAppearance", "Appearance" },
+                    { "GeneralSubtitle", "Language, scanning, schedule, cloud sync, and paths." },
+                    { "AppearanceSubtitle", "How ClearCore looks on this device." },
+                    { "AppearanceSectionVisual", "Visual" },
+                    { "ModeLabel", "Mode" },
+                    { "ModeLight", "Light" },
+                    { "ModeDark", "Dark" },
+                    { "ModeSystem", "System" },
+                    { "ThemePresetLabel", "Theme" },
+                    { "ThemeCustom", "Custom" },
+                    { "AccentLabel", "Accent" },
+                    { "BackgroundLabel", "Background" },
+                    { "TextColorLabel", "Text" },
+                    { "ContrastLabel", "Contrast" },
+                    { "GlassThemeLabel", "Glass theme" },
+                    { "BadgeBeta", "BETA" },
+                    { "AnimatedBgLabel", "Animated background (Origami constellation)" },
+                    { "WallpaperTitle", "Wallpaper" },
+                    { "BadgeNew", "New" },
+                    { "BtnChooseWallpaper", "Choose" },
+                    { "BtnReplaceWallpaper", "Replace" },
+                    { "BtnRemoveWallpaper", "Remove" },
+                    { "PreviewMainLabel", "Main screen preview" },
+                    { "PreviewSettingsLabel", "Settings preview" },
+                    { "PreviewMainPlaceholder", "Your games and apps" },
+                    { "PreviewSettingsOverlayText", "Interface stays clearly legible over wallpaper." },
+                    { "WallpaperShowOnLabel", "Show on" },
+                    { "ShowOnAll", "All screens" },
+                    { "ShowOnMain", "Main screen only" },
+                    { "WallpaperEffectLabel", "Effect" },
+                    { "EffectNone", "None" },
+                    { "EffectDithering", "Dithering" },
+                    { "EffectAscii", "ASCII" },
+                    { "EffectHalftone", "Halftone" },
+                    { "EffectScanlines", "Scanlines" },
+                    { "WallpaperScalingLabel", "Image scaling" },
+                    { "ScaleFill", "Fill" },
+                    { "ScaleFit", "Fit" },
+                    { "ScaleStretch", "Stretch" },
+                    { "WallpaperVisibilityLabel", "Visibility" },
+                    { "WallpaperSettingsVisibilityLabel", "Visibility in settings" },
+                    { "WallpaperBlurLabel", "Image blur" },
+                    { "WallpaperSmoothFadeLabel", "Smooth fade to background" }
                 }
             }
         };

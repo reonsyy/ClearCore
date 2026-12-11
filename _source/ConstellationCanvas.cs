@@ -14,6 +14,10 @@ namespace SaveroApp
         public double Vx;
         public double Vy;
         public double Radius;
+        public double TargetX;
+        public double TargetY;
+        public bool HasTarget;
+        public double TargetTimeLeft;
     }
 
     public class ConstellationCanvas : FrameworkElement
@@ -25,6 +29,7 @@ namespace SaveroApp
         private readonly Stopwatch _timer = new Stopwatch();
         private long _lastTicks = 0;
         private bool _isLight = false;
+        private Color _accentColor = Color.FromRgb(167, 139, 250);
 
         private const double MaxDistance = 115.0;
         private const double MaxDistanceSq = MaxDistance * MaxDistance;
@@ -77,9 +82,28 @@ namespace SaveroApp
 
             SizeChanged += (s, e) =>
             {
-                if (ActualWidth > 50 && ActualHeight > 50 && _particles.Count == 0)
+                if (e.NewSize.Width <= 50 || e.NewSize.Height <= 50) return;
+                if (_particles.Count == 0)
                 {
                     InitParticles();
+                    return;
+                }
+                if (e.PreviousSize.Width > 50 && e.PreviousSize.Height > 50)
+                {
+                    double sx = e.NewSize.Width / e.PreviousSize.Width;
+                    double sy = e.NewSize.Height / e.PreviousSize.Height;
+                    if (Math.Abs(sx - 1.0) > 0.015 || Math.Abs(sy - 1.0) > 0.015)
+                    {
+                        foreach (var p in _particles)
+                        {
+                            double bx = p.HasTarget ? p.TargetX : p.X;
+                            double by = p.HasTarget ? p.TargetY : p.Y;
+                            p.TargetX = Math.Max(55.0, Math.Min(e.NewSize.Width - 55.0, bx * sx));
+                            p.TargetY = Math.Max(55.0, Math.Min(e.NewSize.Height - 55.0, by * sy));
+                            p.HasTarget = true;
+                            p.TargetTimeLeft = 0.65;
+                        }
+                    }
                 }
             };
         }
@@ -93,30 +117,72 @@ namespace SaveroApp
             }
         }
 
+        public void SetAccentColor(Color accent)
+        {
+            if (_accentColor != accent)
+            {
+                _accentColor = accent;
+                RebuildPalette(_isLight);
+            }
+        }
+
         private void RebuildPalette(bool light)
         {
             _linePens.Clear();
             _mouseLinePens.Clear();
             _triangleBrushes.Clear();
 
+            Color acc = _accentColor;
             if (light)
             {
-                _dotBrush = new SolidColorBrush(Color.FromRgb(59, 130, 246));
+                _dotBrush = new SolidColorBrush(acc);
                 _dotBrush.Freeze();
-                _glowDotBrush = new SolidColorBrush(Color.FromArgb(40, 99, 102, 241));
+                _glowDotBrush = new SolidColorBrush(Color.FromArgb(40, acc.R, acc.G, acc.B));
                 _glowDotBrush.Freeze();
 
                 for (int i = 0; i < 10; i++)
                 {
                     double ratio = (i + 1) / 10.0;
-                    byte alpha = (byte)(8 + ratio * 75);
+                    byte alpha = (byte)(12 + ratio * 85);
                     double thickness = 0.4 + ratio * 0.7;
-                    var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, 99, 102, 241)), thickness);
+                    var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, acc.R, acc.G, acc.B)), thickness);
                     pen.Freeze();
                     _linePens.Add(pen);
 
-                    byte mAlpha = (byte)(20 + ratio * 140);
-                    var mPen = new Pen(new SolidColorBrush(Color.FromArgb(mAlpha, 59, 130, 246)), thickness + 0.3);
+                    byte mAlpha = (byte)(25 + ratio * 150);
+                    var mPen = new Pen(new SolidColorBrush(Color.FromArgb(mAlpha, acc.R, acc.G, acc.B)), thickness + 0.3);
+                    mPen.Freeze();
+                    _mouseLinePens.Add(mPen);
+                }
+
+                for (int i = 0; i < 8; i++)
+                {
+                    double ratio = (i + 1) / 8.0;
+                    byte alpha = (byte)(6 + ratio * 22);
+                    var brush = new SolidColorBrush(Color.FromArgb(alpha, acc.R, acc.G, acc.B));
+                    brush.Freeze();
+                    _triangleBrushes.Add(brush);
+                }
+            }
+            else
+            {
+                // Dark Theme: white stars with accent lines and subtle translucent origami facets
+                _dotBrush = new SolidColorBrush(Color.FromRgb(245, 248, 255));
+                _dotBrush.Freeze();
+                _glowDotBrush = new SolidColorBrush(Color.FromArgb(55, acc.R, acc.G, acc.B));
+                _glowDotBrush.Freeze();
+
+                for (int i = 0; i < 10; i++)
+                {
+                    double ratio = (i + 1) / 10.0;
+                    byte alpha = (byte)(14 + ratio * 105);
+                    double thickness = 0.4 + ratio * 0.75;
+                    var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, acc.R, acc.G, acc.B)), thickness);
+                    pen.Freeze();
+                    _linePens.Add(pen);
+
+                    byte mAlpha = (byte)(30 + ratio * 170);
+                    var mPen = new Pen(new SolidColorBrush(Color.FromArgb(mAlpha, acc.R, acc.G, acc.B)), thickness + 0.35);
                     mPen.Freeze();
                     _mouseLinePens.Add(mPen);
                 }
@@ -125,42 +191,7 @@ namespace SaveroApp
                 {
                     double ratio = (i + 1) / 8.0;
                     byte alpha = (byte)(5 + ratio * 20);
-                    var brush = new SolidColorBrush(Color.FromArgb(alpha, 79, 70, 229));
-                    brush.Freeze();
-                    _triangleBrushes.Add(brush);
-                }
-            }
-            else
-            {
-                // Dark Theme: white stars with soft violet lines and subtle translucent origami facets
-                _dotBrush = new SolidColorBrush(Color.FromRgb(245, 248, 255));
-                _dotBrush.Freeze();
-                _glowDotBrush = new SolidColorBrush(Color.FromArgb(55, 168, 85, 247));
-                _glowDotBrush.Freeze();
-
-                for (int i = 0; i < 10; i++)
-                {
-                    double ratio = (i + 1) / 10.0;
-                    byte alpha = (byte)(10 + ratio * 95);
-                    double thickness = 0.4 + ratio * 0.75;
-                    // Soft violet glow #A78BFA
-                    var pen = new Pen(new SolidColorBrush(Color.FromArgb(alpha, 167, 139, 250)), thickness);
-                    pen.Freeze();
-                    _linePens.Add(pen);
-
-                    // Luminous violet-cyan line to cursor
-                    byte mAlpha = (byte)(25 + ratio * 160);
-                    var mPen = new Pen(new SolidColorBrush(Color.FromArgb(mAlpha, 192, 132, 252)), thickness + 0.35);
-                    mPen.Freeze();
-                    _mouseLinePens.Add(mPen);
-                }
-
-                for (int i = 0; i < 8; i++)
-                {
-                    double ratio = (i + 1) / 8.0;
-                    byte alpha = (byte)(5 + ratio * 24); // Delicate origami facet translucency
-                    // Neon purple / indigo facet
-                    var brush = new SolidColorBrush(Color.FromArgb(alpha, 139, 92, 246));
+                    var brush = new SolidColorBrush(Color.FromArgb(alpha, acc.R, acc.G, acc.B));
                     brush.Freeze();
                     _triangleBrushes.Add(brush);
                 }
@@ -283,9 +314,20 @@ namespace SaveroApp
 
             // 1. Магнитная подушка от стен (спокойно бродят по всей области, отталкиваясь от стенок)
             const double wallMargin = 45.0;
+            double resizeEase = 1.0 - Math.Exp(-4.2 * dt);
             for (int i = 0; i < n; i++)
             {
                 var p = _particles[i];
+                if (p.HasTarget)
+                {
+                    p.X += (p.TargetX - p.X) * resizeEase;
+                    p.Y += (p.TargetY - p.Y) * resizeEase;
+                    p.TargetTimeLeft -= dt;
+                    if (p.TargetTimeLeft <= 0 || (Math.Abs(p.TargetX - p.X) < 1.5 && Math.Abs(p.TargetY - p.Y) < 1.5))
+                    {
+                        p.HasTarget = false;
+                    }
+                }
                 if (p.X < wallMargin) p.Vx += (1.0 - p.X / wallMargin) * 0.07;
                 else if (p.X > w - wallMargin) p.Vx -= (1.0 - (w - p.X) / wallMargin) * 0.07;
 

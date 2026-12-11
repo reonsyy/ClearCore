@@ -1,8 +1,8 @@
 <div align="center">
 
-![Savero Banner](assets/banner.png)
+![ClearCore Banner](assets/banner.png)
 
-# SAVERO — Game Saves, App Settings & Registry Backup Manager
+# ClearCore — Game Saves, App Settings & Registry Backup Manager
 
 [![Release](https://img.shields.io/github/v/release/reonsyy/Savero?style=flat-square&color=6366f1&label=Release)](https://github.com/reonsyy/Savero/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/reonsyy/Savero/total?style=flat-square&color=0ea5e9&label=Downloads)](https://github.com/reonsyy/Savero/releases)
@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/github/license/reonsyy/Savero?style=flat-square&color=10b981)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/reonsyy/Savero)
 
-[![Download Savero.exe](https://img.shields.io/badge/Download-Savero.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
+[![Download ClearCore.exe](https://img.shields.io/badge/Download-ClearCore.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
 
 **🌐 Language: [English](README.EN.md) | 🌐 Язык: [Русский](README.md)**
 
@@ -19,14 +19,14 @@
 
 ---
 
-**Savero** is a lightweight, standalone portable Windows utility (pure C# / WPF on .NET Framework 4.x, zero external runtime dependencies) designed to back up and restore game saves, application configurations, and Windows registry keys.
+**ClearCore** is a lightweight, standalone portable Windows utility (pure C# / WPF on .NET Framework 4.x, zero external runtime dependencies) designed to back up and restore game saves, application configurations, and Windows registry keys.
 
 ---
 
 <h2><code> KEY FEATURES </code></h2>
 
 - **🎮 Game Save Scanner:** Automatically detects installed games across Steam, Epic Games, GOG, Microsoft Store, and custom folders using the [PCGamingWiki](https://www.pcgamingwiki.com/) database.
-- **🚀 App Auto-Discovery:** Drag & drop any `.lnk` shortcut or `.exe` — Savero automatically locates its `AppData`, `Documents`, and Registry settings.
+- **🚀 App Auto-Discovery:** Drag & drop any `.lnk` shortcut or `.exe` — ClearCore automatically locates its `AppData`, `Documents`, and Registry settings.
 - **📦 Folders + ZIP Archives:** Mirrors active items into `Storage\Games` and `Storage\Apps`, and creates compressed snapshots in `Storage\Archives\Backup_*.zip` with automatic rotation.
 - **🛡️ Safe "Constructive" Mode:** Protects existing backups from being overwritten if source files on disk are accidentally deleted.
 - **🔄 Smart Restore:** Automatically adapts `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, drive letters, and path redirects on a fresh Windows install — and generates `ВОССТАНОВИТЬ_ВРУЧНУЮ.bat` for manual recovery.
@@ -37,9 +37,9 @@
 
 <h2><code> QUICK START </code></h2>
 
-1. Download **`Savero.exe`** from the **[Releases](https://github.com/reonsyy/Savero/releases/latest)** page.
+1. Download **`ClearCore.exe`** from the **[Releases](https://github.com/reonsyy/Savero/releases/latest)** page.
 2. Place it in any folder (completely portable — creates `config.json` and `Storage\` next to itself).
-3. Run **`Savero.exe`**.
+3. Run **`ClearCore.exe`**.
    > Run **as Administrator** if backing up or restoring paths inside `C:\Program Files\` or `HKLM` registry keys.
 
 ---
@@ -50,7 +50,7 @@
 <summary><em><code> Click to expand build instructions and repository layout </code></em></summary>
 
 ### Build without Visual Studio
-Savero compiles using the built-in Windows C# compiler (`csc.exe` from `.NET Framework 4.0`):
+ClearCore compiles using the built-in Windows C# compiler (`csc.exe` from `.NET Framework 4.0`):
 
 ```bat
 _source\build_csc.bat

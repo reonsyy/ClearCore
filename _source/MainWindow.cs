@@ -9,16 +9,20 @@ using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shell;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Button = System.Windows.Controls.Button;
 using CheckBox = System.Windows.Controls.CheckBox;
 using ComboBox = System.Windows.Controls.ComboBox;
 using HorizontalAlignment = System.Windows.HorizontalAlignment;
+using Image = System.Windows.Controls.Image;
 using MessageBox = System.Windows.MessageBox;
+using OpenFileDialog = System.Windows.Forms.OpenFileDialog;
 using Orientation = System.Windows.Controls.Orientation;
 using Panel = System.Windows.Controls.Panel;
 using ProgressBar = System.Windows.Controls.ProgressBar;
+using Rectangle = System.Windows.Shapes.Rectangle;
 using TextBox = System.Windows.Controls.TextBox;
 using Cursors = System.Windows.Input.Cursors;
 
@@ -30,7 +34,7 @@ namespace SaveroApp
 
         // Views
         private Grid _backupView;
-        private ScrollViewer _otherView;
+        private Grid _otherView;
         private string _activeTab = "BACKUP";
 
         // Navigation tab buttons (All 7 pills in unified header)
@@ -41,12 +45,14 @@ namespace SaveroApp
         private Button _tabBtnRestore;
         private Button _btnOpenStorage;
         private Button _tabBtnOther;
+        private Grid _fabContainer;
 
         // Header controls
         private Grid _appLogoIcon;
         private TextBlock _appTitleText;
         private TextBlock _appSubtitleText;
         private TextBlock _itemsCountText;
+        private StackPanel _statsBox;
         private TextBlock _lastBackupText;
         private ProgressBar _progressBar;
         private TextBlock _actionStatusText;
@@ -61,9 +67,69 @@ namespace SaveroApp
 
         // Other View (Settings) controls
         private ConstellationCanvas _bgCanvas;
+        private Grid _wallpaperLayer;
+        private Image _wallpaperImage;
+        private System.Windows.Media.Effects.BlurEffect _wallpaperBlurEffect;
+        private Rectangle _wallpaperFadeRect;
+        private System.Windows.Media.Imaging.BitmapImage _wallpaperBitmap;
+        private string _loadedWallpaperKey = "";
+        private int _wallpaperLoadSeq = 0;
+
+        // 2-Tab Settings Modal & Appearance Controls
+        private Border _settingsModalCard;
+        private Border _settingsSidebarBorder;
+        private Button _settingsNavGeneral;
+        private Button _settingsNavAppearance;
+        private TextBlock _settingsRightTitle;
+        private TextBlock _settingsRightSubtitle;
+        private ScrollViewer _generalSettingsScroll;
+        private ScrollViewer _appearanceSettingsScroll;
+        private string _activeSettingsSection = "GENERAL";
+        private bool _suppressAppearanceEvents = false;
+
+        private Button _modeLightBtn;
+        private Button _modeDarkBtn;
+        private Button _modeSystemBtn;
+        private ComboBox _themePresetCombo;
+        private Button _accentSwatchBtn;
+        private Button _bgSwatchBtn;
+        private Button _textSwatchBtn;
+        private Slider _contrastSlider;
+        private TextBlock _contrastValText;
+        private Border _contrastValBadge;
+        private CheckBox _glassToggleChk;
+        private CheckBox _animBgToggleChk;
+        private Button _constellationSwatchBtn;
+
+        private Button _btnChooseWallpaper;
+        private Button _btnRemoveWallpaper;
+        private Border _previewMainCard;
+        private Border _previewSettingsCard;
+        private Image _previewMainImg;
+        private Image _previewSettingsImg;
+        private System.Windows.Media.Effects.BlurEffect _previewMainBlur;
+        private System.Windows.Media.Effects.BlurEffect _previewSettingsBlur;
+        private Rectangle _previewMainFade;
+        private Rectangle _previewSettingsFade;
+        private Border _previewMainPill;
+        private TextBlock _previewMainText;
+        private TextBlock _previewSettingsText;
+        private ComboBox _wpShowOnCombo;
+        private ComboBox _wpEffectCombo;
+        private ComboBox _wpScalingCombo;
+        private Slider _wpOpacitySlider;
+        private TextBlock _wpOpacityValText;
+        private Slider _wpSettingsOpacitySlider;
+        private TextBlock _wpSettingsOpacityValText;
+        private Slider _wpBlurSlider;
+        private TextBlock _wpBlurValText;
+        private CheckBox _wpFadeToggleChk;
+        private List<Border> _appearanceRows = new List<Border>();
+        private List<Border> _appearanceBadges = new List<Border>();
+        private List<TextBlock> _appearanceMutedTexts = new List<TextBlock>();
+        private List<Border> _contrastBars = new List<Border>();
+
         private ComboBox _langCombo;
-        private ComboBox _themeCombo;
-        private CheckBox _chkBgAnim;
         private CheckBox _chkOverrideThreads;
         private CheckBox _chkExcludeScreenshots;
         private CheckBox _chkShowDeselected;
@@ -118,6 +184,13 @@ namespace SaveroApp
         private List<CheckBox> _checkBoxes = new List<CheckBox>();
         private List<TextBox> _textBoxes = new List<TextBox>();
         private List<ComboBox> _comboBoxes = new List<ComboBox>();
+        private Grid _mainGrid;
+        private Border _modalOverlay;
+        private Button _btnWinUpdate;
+        private Button _btnWinMin;
+        private Button _btnWinMax;
+        private Button _btnWinClose;
+        private AppUpdateInfo _pendingUpdate;
 
         public MainWindow()
         {
@@ -130,16 +203,47 @@ namespace SaveroApp
             MinWidth = 980;
             MinHeight = 650;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 
             WindowHelper.ApplyTitleBarTheme(this, _config.theme != "light");
 
+            WindowChrome.SetWindowChrome(this, new WindowChrome
+            {
+                CaptionHeight = 34,
+                ResizeBorderThickness = new Thickness(6),
+                GlassFrameThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(0),
+                UseAeroCaptionButtons = false
+            });
+            WindowHelper.EnableRoundedCorners(this);
+            StateChanged += (s, e) =>
+            {
+                if (_mainGrid != null)
+                    _mainGrid.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+                UpdateMaximizeIcon();
+            };
+
+            Loaded += (s, e) => CheckUpdatesInBackground();
+            PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape && _activeTab == "OTHER")
+                {
+                    SwitchTab("BACKUP");
+                    e.Handled = true;
+                }
+            };
+
             BuildUI();
+            RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
             RefreshCards();
             SwitchTab("BACKUP");
             ApplyTheme(_config.theme);
+            SyncAppearanceControls();
+            UpdateWallpaperDisplay(true);
 
             // Регистрация/обновление задач автозапуска и завершения Windows
             ScheduleManager.UpdateTasks(_config);
@@ -189,9 +293,32 @@ namespace SaveroApp
         private void BuildUI()
         {
             var mainGrid = new Grid();
+            _mainGrid = mainGrid;
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Top Header & Tabs
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Progress Bar
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 2: Content (Backup or Other)
+
+            // Custom Wallpaper Background Layer
+            _wallpaperLayer = new Grid
+            {
+                IsHitTestVisible = false,
+                ClipToBounds = true
+            };
+            _wallpaperBlurEffect = new System.Windows.Media.Effects.BlurEffect { Radius = 0 };
+            _wallpaperImage = new Image
+            {
+                Stretch = Stretch.UniformToFill,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Effect = _wallpaperBlurEffect
+            };
+            RenderOptions.SetBitmapScalingMode(_wallpaperImage, BitmapScalingMode.HighQuality);
+            _wallpaperFadeRect = new Rectangle { IsHitTestVisible = false };
+            _wallpaperLayer.Children.Add(_wallpaperImage);
+            _wallpaperLayer.Children.Add(_wallpaperFadeRect);
+            Grid.SetRowSpan(_wallpaperLayer, 3);
+            Panel.SetZIndex(_wallpaperLayer, -2);
+            mainGrid.Children.Add(_wallpaperLayer);
 
             // Animated Origami Constellation Background
             _bgCanvas = new ConstellationCanvas();
@@ -205,39 +332,73 @@ namespace SaveroApp
             // ==========================================
             _headerBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(24, 27, 38)), // #181B26
-                BorderBrush = new SolidColorBrush(Color.FromRgb(45, 50, 70)),
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(28, 10, 28, 12)
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(28, 6, 12, 0)
             };
 
             var headerStack = new StackPanel { Orientation = Orientation.Vertical };
 
-            // Row 0: Stats on Right (clean header without duplicate logo/title)
+            // Top Window Controls Row (clean header: no icon, no title text, Discord-style green update button + minimize/maximize/close)
+            var captionRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 0, 0, 4)
+            };
+            _btnWinUpdate = CreateUpdateCaptionButton();
+            _btnWinMin = CreateCaptionButton("MIN", false);
+            _btnWinMin.ToolTip = I18n.CurrentLanguage == "en" ? "Minimize" : "Свернуть";
+            ToolTipService.SetPlacement(_btnWinMin, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+            _btnWinMin.Click += (s, e) => WindowState = WindowState.Minimized;
+            _btnWinMax = CreateCaptionButton("MAX", false);
+            _btnWinMax.ToolTip = I18n.CurrentLanguage == "en" ? "Maximize / Restore" : "Развернуть / Восстановить";
+            ToolTipService.SetPlacement(_btnWinMax, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+            _btnWinMax.Click += (s, e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            _btnWinClose = CreateCaptionButton("CLOSE", true);
+            _btnWinClose.ToolTip = I18n.CurrentLanguage == "en" ? "Close" : "Закрыть";
+            ToolTipService.SetPlacement(_btnWinClose, System.Windows.Controls.Primitives.PlacementMode.Left);
+            ToolTipService.SetHorizontalOffset(_btnWinClose, -6);
+            _btnWinClose.Click += (s, e) => Close();
+
+            captionRow.Children.Add(_btnWinUpdate);
+            captionRow.Children.Add(_btnWinMin);
+            captionRow.Children.Add(_btnWinMax);
+            captionRow.Children.Add(_btnWinClose);
+            headerStack.Children.Add(captionRow);
+
+            // Row 0: Stats on Right (hidden when idle, visible only during active tasks)
             var titleAndStatsGrid = new Grid();
             titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Left spacer
             titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right: Stats
 
-            // Right: Stats & Last Backup Info
-            var statsBox = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            _statsBox = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 16, 4),
+                Visibility = Visibility.Collapsed
+            };
+            var statsBox = _statsBox;
 
             var backupRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             _lastBackupText = new TextBlock
             {
                 Text = I18n.T("LastBackupLabel") + " " + (_config.lastBackupTime ?? I18n.T("NeverBackedUp")),
                 FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(209, 213, 219))
+                FontWeight = FontWeights.SemiBold
             };
+            _lastBackupText.SetResourceReference(TextBlock.ForegroundProperty, "SubtleTextBrush");
             backupRow.Children.Add(_lastBackupText);
 
             _actionStatusText = new TextBlock
             {
                 Text = "",
                 FontSize = 12.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(52, 211, 153))
+                FontWeight = FontWeights.Bold
             };
+            _actionStatusText.SetResourceReference(TextBlock.ForegroundProperty, "AccentLightBrush");
             backupRow.Children.Add(_actionStatusText);
             statsBox.Children.Add(backupRow);
 
@@ -245,41 +406,16 @@ namespace SaveroApp
             {
                 Text = I18n.T("TotalItemsLabel", _config.items.Count, _config.items.Count(x => x.enabled)),
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
                 HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, 3, 0, 0)
             };
+            _itemsCountText.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
             statsBox.Children.Add(_itemsCountText);
 
             Grid.SetColumn(statsBox, 1);
             titleAndStatsGrid.Children.Add(statsBox);
 
             headerStack.Children.Add(titleAndStatsGrid);
-
-            // Row 1: Centered Navigation Tabs (All 6 pills unified, responsive WrapPanel)
-            var tabsPanel = new WrapPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 6, 0, 0)
-            };
-
-            _tabBtnScanner = CreateNavPill("TabScanner", "SCANNER");
-            _tabBtnAddProgram = CreateNavPill("TabAddProgram", "ADD_PROGRAM");
-            _tabBtnBackup = CreateNavPill("TabBackup", "BACKUP");
-            _btnBackupNow = CreateNavPill("BtnBackupNow", "BACKUP_NOW");
-            _tabBtnRestore = CreateNavPill("TabRestore", "RESTORE");
-            _btnOpenStorage = CreateNavPill("BtnOpenStorage", "OPEN_STORAGE");
-
-            tabsPanel.Children.Add(_tabBtnScanner);
-            tabsPanel.Children.Add(_tabBtnAddProgram);
-            tabsPanel.Children.Add(_tabBtnBackup);
-            tabsPanel.Children.Add(_btnBackupNow);
-            tabsPanel.Children.Add(_tabBtnRestore);
-            tabsPanel.Children.Add(_btnOpenStorage);
-
-            headerStack.Children.Add(tabsPanel);
 
             _headerBorder.Child = headerStack;
             Grid.SetRow(_headerBorder, 0);
@@ -292,11 +428,11 @@ namespace SaveroApp
             {
                 Height = 5,
                 Margin = new Thickness(0, 0, 0, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(99, 102, 241)),
-                Background = new SolidColorBrush(Color.FromRgb(30, 35, 48)),
                 BorderThickness = new Thickness(0),
                 Visibility = Visibility.Collapsed
             };
+            _progressBar.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
+            _progressBar.SetResourceReference(ProgressBar.BackgroundProperty, "TrackBrush");
             Grid.SetRow(_progressBar, 1);
             mainGrid.Children.Add(_progressBar);
 
@@ -317,14 +453,360 @@ namespace SaveroApp
             mainGrid.Children.Add(contentGrid);
 
             // ==========================================
-            // 3. FLOATING SETTINGS BUTTON (Bottom-Right)
+            // 3. FLOATING CORNER ACTION BUTTONS (aligned to 840px content column)
             // ==========================================
-            _tabBtnOther = CreateFloatingSettingsButton();
-            Grid.SetRow(_tabBtnOther, 2);
-            Panel.SetZIndex(_tabBtnOther, 50);
-            mainGrid.Children.Add(_tabBtnOther);
+            // Bottom-Right: Settings (aligned with right edge of top "Programs" button)
+            _tabBtnOther = CreateFloatingCircleButton(
+                "OTHER",
+                "M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.67 19.18,11.36 19.14,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.35 18.99,5.27 18.77,5.35 L16.38,6.31 C15.88,5.93 15.35,5.61 14.76,5.37 L14.4,2.83 C14.36,2.6 14.16,2.44 13.92,2.44 L10.08,2.44 C9.84,2.44 9.64,2.6 9.6,2.83 L9.24,5.37 C8.65,5.61 8.12,5.94 7.62,6.31 L5.23,5.35 C5.01,5.27 4.76,5.35 4.64,5.55 L2.72,8.87 C2.6,9.08 2.66,9.34 2.84,9.48 L4.86,11.06 C4.82,11.36 4.8,11.68 4.8,12 C4.8,12.32 4.82,12.64 4.86,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.65 5.01,18.73 5.23,18.65 L7.62,17.69 C8.12,18.07 8.65,18.39 9.24,18.63 L9.6,21.17 C9.64,21.4 9.84,21.56 10.08,21.56 L13.92,21.56 C14.16,21.56 14.36,21.4 14.4,21.17 L14.76,18.63 C15.35,18.39 15.88,18.06 16.38,17.69 L18.77,18.65 C18.99,18.73 19.24,18.65 19.36,18.45 L21.28,15.13 C21.4,14.92 21.34,14.66 21.16,14.52 L19.14,12.94 Z M12,15.6 C10.01,15.6 8.4,13.99 8.4,12 C8.4,10.01 10.01,8.4 12,8.4 C13.99,8.4 15.6,10.01 15.6,12 C15.6,13.99 13.99,15.6 12,15.6 Z",
+                I18n.T("TabOtherTip"),
+                HorizontalAlignment.Right,
+                new Thickness(0),
+                64,
+                false);
+            _tabBtnOther.Click += (s, e) => SwitchTab(_activeTab == "OTHER" ? "BACKUP" : "OTHER");
+
+            // Above Settings: Backup Folder
+            _btnOpenStorage = CreateFloatingCircleButton(
+                "OPEN_STORAGE",
+                "M10,4 L4,4 C2.9,4 2,4.9 2,6 L2,18 C2,19.1 2.9,20 4,20 L20,20 C21.1,20 22,19.1 22,18 L22,8 C22,6.9 21.1,6 20,6 L12,6 L10,4 Z",
+                I18n.T("BtnOpenStorageTip"),
+                HorizontalAlignment.Right,
+                new Thickness(0, 0, 0, 78),
+                64,
+                false);
+            _btnOpenStorage.Click += (s, e) =>
+            {
+                string p = BackupEngine.GetStorageRoot(_config);
+                if (!Directory.Exists(p)) Directory.CreateDirectory(p);
+                OpenInExplorer(p);
+            };
+
+            // Left of Settings: Backup Now (Lightning sticker icon)
+            _btnBackupNow = CreateFloatingCircleButton(
+                "BACKUP_NOW",
+                "M13,2 L4,14 L11,14 L10,22 L20,10 L13,10 Z",
+                I18n.T("BtnBackupNowTip"),
+                HorizontalAlignment.Right,
+                new Thickness(0, 0, 78, 0),
+                64,
+                false);
+            _btnBackupNow.Click += (s, e) =>
+            {
+                if (MessageBox.Show(I18n.T("ConfirmBackupNowMsg"), I18n.T("ConfirmBackupNowTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    RunBackupAsync();
+            };
+
+            // Bottom-Left: Restore (aligned directly below top Search button)
+            _tabBtnRestore = CreateFloatingCircleButton(
+                "RESTORE",
+                "M13,3 C8.03,3 4,7.03 4,12 L1,12 L4.89,15.89 L4.96,16.03 L9,12 L6,12 C6,8.13 9.13,5 13,5 C16.87,5 20,8.13 20,12 C20,15.87 16.87,19 13,19 C11.07,19 9.32,18.21 8.06,16.94 L6.64,18.36 C8.27,19.99 10.51,21 13,21 C17.97,21 22,16.97 22,12 C22,7.03 17.97,3 13,3 Z M12,8 L12,13 L16.28,15.54 L17,14.33 L13.5,12.25 L13.5,8 L12,8 Z",
+                I18n.T("TabRestoreTip"),
+                HorizontalAlignment.Left,
+                new Thickness(0),
+                64,
+                false);
+            _tabBtnRestore.Click += (s, e) => OpenRestoreDialog();
+
+            _fabContainer = new Grid
+            {
+                Width = 840,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 0, 22)
+            };
+            foreach (var fab in new[] { _tabBtnOther, _btnOpenStorage, _btnBackupNow, _tabBtnRestore })
+            {
+                _fabContainer.Children.Add(fab);
+            }
+            Grid.SetRow(_fabContainer, 2);
+            Panel.SetZIndex(_fabContainer, 50);
+            mainGrid.Children.Add(_fabContainer);
+
+            _modalOverlay = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(140, 0, 0, 0)),
+                Visibility = Visibility.Collapsed,
+                IsHitTestVisible = true
+            };
+            Grid.SetRowSpan(_modalOverlay, 3);
+            Panel.SetZIndex(_modalOverlay, 90);
+            mainGrid.Children.Add(_modalOverlay);
 
             Content = mainGrid;
+        }
+
+        private Button CreateFloatingCircleButton(string tag, string geomData, string toolTip, HorizontalAlignment hAlign, Thickness margin, int size, bool isAccent)
+        {
+            var btn = new Button
+            {
+                Tag = tag,
+                Width = size,
+                Height = size,
+                HorizontalAlignment = hAlign,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = margin,
+                Cursor = Cursors.Hand,
+                BorderThickness = new Thickness(1),
+                ToolTip = toolTip,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = Colors.Black,
+                    BlurRadius = 14,
+                    ShadowDepth = 3,
+                    Opacity = 0.45
+                }
+            };
+            ToolTipService.SetInitialShowDelay(btn, 220);
+            ToolTipService.SetShowDuration(btn, 12000);
+            if (hAlign == HorizontalAlignment.Right)
+            {
+                ToolTipService.SetPlacement(btn, System.Windows.Controls.Primitives.PlacementMode.Left);
+                ToolTipService.SetHorizontalOffset(btn, -8);
+            }
+            else if (margin.Bottom > 0)
+            {
+                ToolTipService.SetPlacement(btn, System.Windows.Controls.Primitives.PlacementMode.Right);
+                ToolTipService.SetHorizontalOffset(btn, 8);
+            }
+            else
+            {
+                ToolTipService.SetPlacement(btn, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+                ToolTipService.SetVerticalOffset(btn, 6);
+            }
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(size / 2.0));
+
+            var vbFactory = new FrameworkElementFactory(typeof(Viewbox));
+            vbFactory.SetValue(Viewbox.WidthProperty, size * 0.44);
+            vbFactory.SetValue(Viewbox.HeightProperty, size * 0.44);
+            vbFactory.SetValue(Viewbox.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            vbFactory.SetValue(Viewbox.VerticalAlignmentProperty, VerticalAlignment.Center);
+
+            var pathFactory = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+            pathFactory.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse(geomData));
+            pathFactory.SetValue(System.Windows.Shapes.Path.FillProperty, new TemplateBindingExtension(Button.ForegroundProperty));
+            pathFactory.SetValue(System.Windows.Shapes.Path.StretchProperty, Stretch.Uniform);
+
+            vbFactory.AppendChild(pathFactory);
+            borderFactory.AppendChild(vbFactory);
+            tpl.VisualTree = borderFactory;
+            btn.Template = tpl;
+
+            btn.MouseEnter += (s, e) =>
+            {
+                if (tag == "OTHER" && _activeTab == "OTHER") return;
+                var p = WindowHelper.BuildThemePalette(_config);
+                if (isAccent)
+                {
+                    btn.Background = p.AccentHoverBrush;
+                    btn.BorderBrush = p.AccentLightBrush;
+                    btn.Foreground = p.AccentOnTextBrush;
+                }
+                else
+                {
+                    btn.Background = p.ControlHoverBgBrush;
+                    btn.BorderBrush = p.BorderBrush;
+                    btn.Foreground = p.TextBrush;
+                }
+            };
+            btn.MouseLeave += (s, e) => UpdateNavPillsTheme();
+
+            return btn;
+        }
+
+        private Button CreateUpdateCaptionButton()
+        {
+            var btn = new Button
+            {
+                Width = 28,
+                Height = 26,
+                Margin = new Thickness(0, 0, 6, 0),
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                Visibility = Visibility.Collapsed
+            };
+            btn.SetResourceReference(Button.BackgroundProperty, "AccentBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "AccentOnTextBrush");
+            WindowChrome.SetIsHitTestVisibleInChrome(btn, true);
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(13));
+
+            var vbFactory = new FrameworkElementFactory(typeof(Viewbox));
+            vbFactory.SetValue(Viewbox.WidthProperty, 13.0);
+            vbFactory.SetValue(Viewbox.HeightProperty, 13.0);
+            vbFactory.SetValue(Viewbox.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            vbFactory.SetValue(Viewbox.VerticalAlignmentProperty, VerticalAlignment.Center);
+
+            var pathFactory = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+            pathFactory.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse("M12,3 L12,15 M7,10 L12,15 L17,10 M5,19 L19,19"));
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeProperty, new TemplateBindingExtension(Button.ForegroundProperty));
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeThicknessProperty, 2.2);
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeStartLineCapProperty, PenLineCap.Round);
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeEndLineCapProperty, PenLineCap.Round);
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeLineJoinProperty, PenLineJoin.Round);
+
+            vbFactory.AppendChild(pathFactory);
+            borderFactory.AppendChild(vbFactory);
+            tpl.VisualTree = borderFactory;
+            btn.Template = tpl;
+
+            btn.MouseEnter += (s, e) => btn.Background = WindowHelper.BuildThemePalette(_config).AccentHoverBrush;
+            btn.MouseLeave += (s, e) => btn.SetResourceReference(Button.BackgroundProperty, "AccentBrush");
+            btn.Click += (s, e) => ApplyPendingUpdate();
+            return btn;
+        }
+
+        private void CheckUpdatesInBackground()
+        {
+            if (_config == null || !_config.autoCheckUpdates) return;
+            Task.Run(() =>
+            {
+                var res = UpdateManager.CheckForUpdates();
+                if (res != null && res.UpdateAvailable)
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        _pendingUpdate = res;
+                        if (_btnWinUpdate != null)
+                        {
+                            _btnWinUpdate.ToolTip = I18n.CurrentLanguage == "en"
+                                ? string.Format("Update available: ClearCore v{0} — click to download & install", res.LatestVersion)
+                                : string.Format("Доступно обновление ClearCore v{0} — нажмите, чтобы скачать и установить", res.LatestVersion);
+                            _btnWinUpdate.Visibility = Visibility.Visible;
+                        }
+                    });
+                }
+            });
+        }
+
+        private void ApplyPendingUpdate()
+        {
+            if (_pendingUpdate == null || string.IsNullOrEmpty(_pendingUpdate.DownloadUrl)) return;
+            string msg = I18n.CurrentLanguage == "en"
+                ? string.Format("Download and install ClearCore v{0} from GitHub now?\nThe application will restart automatically.", _pendingUpdate.LatestVersion)
+                : string.Format("Скачать и установить обновление ClearCore v{0} с GitHub?\nПрограмма перезапустится автоматически.", _pendingUpdate.LatestVersion);
+            string title = I18n.CurrentLanguage == "en" ? "Update Available" : "Доступно обновление";
+            if (MessageBox.Show(msg, title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+            if (_btnWinUpdate != null) _btnWinUpdate.IsEnabled = false;
+            string url = _pendingUpdate.DownloadUrl;
+            Task.Run(() =>
+            {
+                string err = UpdateManager.DownloadAndApplyUpdate(url);
+                Dispatcher.Invoke(() =>
+                {
+                    if (string.IsNullOrEmpty(err))
+                    {
+                        System.Windows.Application.Current.Shutdown();
+                    }
+                    else
+                    {
+                        if (_btnWinUpdate != null) _btnWinUpdate.IsEnabled = true;
+                        MessageBox.Show(
+                            (I18n.CurrentLanguage == "en" ? "Update failed: " : "Ошибка обновления: ") + err,
+                            title,
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                    }
+                });
+            });
+        }
+
+        private void UpdateMaximizeIcon()
+        {
+            if (_btnWinMax == null) return;
+            string geom = WindowState == WindowState.Maximized
+                ? "M2,2 L2,0 L10,0 L10,8 L8,8 M0,2 L8,2 L8,10 L0,10 Z"
+                : "M0,0 L10,0 L10,10 L0,10 Z";
+            _btnWinMax.Content = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(geom),
+                Stroke = _btnWinMax.Foreground,
+                StrokeThickness = 1.0,
+                Width = 10,
+                Height = 10,
+                Stretch = Stretch.Uniform,
+                SnapsToDevicePixels = true
+            };
+        }
+
+        private Button CreateCaptionButton(string kind, bool isClose)
+        {
+            var btn = new Button
+            {
+                Width = 38,
+                Height = 28,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand
+            };
+            btn.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
+            WindowChrome.SetIsHitTestVisibleInChrome(btn, true);
+
+            string geom = "M0,5 L10,5";
+            if (kind == "MAX") geom = "M0,0 L10,0 L10,10 L0,10 Z";
+            else if (kind == "CLOSE") geom = "M0,0 L10,10 M10,0 L0,10";
+
+            var iconPath = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(geom),
+                StrokeThickness = 1.0,
+                Width = 10,
+                Height = 10,
+                Stretch = Stretch.Uniform,
+                SnapsToDevicePixels = true
+            };
+            iconPath.SetResourceReference(System.Windows.Shapes.Path.StrokeProperty, "MutedTextBrush");
+            btn.Content = iconPath;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            borderFactory.AppendChild(cp);
+            tpl.VisualTree = borderFactory;
+            btn.Template = tpl;
+
+            Action syncStroke = () =>
+            {
+                var p = btn.Content as System.Windows.Shapes.Path;
+                if (p != null) p.Stroke = btn.Foreground;
+            };
+
+            btn.MouseEnter += (s, e) =>
+            {
+                var pal = WindowHelper.BuildThemePalette(_config);
+                if (isClose)
+                {
+                    btn.Background = pal.DangerHoverBrush;
+                    btn.Foreground = pal.DangerOnTextBrush;
+                }
+                else
+                {
+                    btn.Background = pal.ControlHoverBgBrush;
+                    btn.Foreground = pal.TextBrush;
+                }
+                syncStroke();
+            };
+            btn.MouseLeave += (s, e) =>
+            {
+                btn.Background = Brushes.Transparent;
+                btn.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
+                syncStroke();
+            };
+            return btn;
         }
 
         private Button CreateFloatingSettingsButton()
@@ -332,7 +814,6 @@ namespace SaveroApp
             var gearPath = new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse("M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.67 19.18,11.36 19.14,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.35 18.99,5.27 18.77,5.35 L16.38,6.31 C15.88,5.93 15.35,5.61 14.76,5.37 L14.4,2.83 C14.36,2.6 14.16,2.44 13.92,2.44 L10.08,2.44 C9.84,2.44 9.64,2.6 9.6,2.83 L9.24,5.37 C8.65,5.61 8.12,5.94 7.62,6.31 L5.23,5.35 C5.01,5.27 4.76,5.35 4.64,5.55 L2.72,8.87 C2.6,9.08 2.66,9.34 2.84,9.48 L4.86,11.06 C4.82,11.36 4.8,11.68 4.8,12 C4.8,12.32 4.82,12.64 4.86,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.65 5.01,18.73 5.23,18.65 L7.62,17.69 C8.12,18.07 8.65,18.39 9.24,18.63 L9.6,21.17 C9.64,21.4 9.84,21.56 10.08,21.56 L13.92,21.56 C14.16,21.56 14.36,21.4 14.4,21.17 L14.76,18.63 C15.35,18.39 15.88,18.06 16.38,17.69 L18.77,18.65 C18.99,18.73 19.24,18.65 19.36,18.45 L21.28,15.13 C21.4,14.92 21.34,14.66 21.16,14.52 L19.14,12.94 Z M12,15.6 C10.01,15.6 8.4,13.99 8.4,12 C8.4,10.01 10.01,8.4 12,8.4 C13.99,8.4 15.6,10.01 15.6,12 C15.6,13.99 13.99,15.6 12,15.6 Z"),
-                Fill = new TemplateBindingExtension(Button.ForegroundProperty) != null ? Brushes.White : Brushes.White,
                 Stretch = Stretch.Uniform,
                 Width = 22,
                 Height = 22
@@ -389,9 +870,9 @@ namespace SaveroApp
             btn.MouseEnter += (s, e) =>
             {
                 if (_activeTab == "OTHER") return;
-                bool isLight = _config.theme == "light";
-                btn.Background = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(49, 58, 86));
-                btn.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
+                var pal = WindowHelper.BuildThemePalette(_config);
+                btn.Background = pal.ControlHoverBgBrush;
+                btn.Foreground = pal.TextBrush;
             };
             btn.MouseLeave += (s, e) =>
             {
@@ -410,8 +891,6 @@ namespace SaveroApp
             {
                 Content = I18n.T(locKey),
                 Tag = tag,
-                Background = new SolidColorBrush(Color.FromRgb(26, 30, 44)),
-                Foreground = Brushes.White,
                 FontSize = 13.5,
                 FontWeight = FontWeights.Bold,
                 Padding = new Thickness(18, 11, 18, 11),
@@ -420,6 +899,8 @@ namespace SaveroApp
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = I18n.T(locKey + "Tip")
             };
+            btn.SetResourceReference(Button.BackgroundProperty, "SurfaceBgBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "TextBrush");
 
             var template = new ControlTemplate(typeof(Button));
             var borderFactory = new FrameworkElementFactory(typeof(Border));
@@ -478,16 +959,14 @@ namespace SaveroApp
             {
                 string target = btn.Tag as string;
                 if (target == _activeTab) return;
-                bool isLight = _config.theme == "light";
-                btn.Background = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(38, 44, 64));
+                btn.Background = WindowHelper.BuildThemePalette(_config).ControlHoverBgBrush;
             };
 
             btn.MouseLeave += (s, e) =>
             {
                 string target = btn.Tag as string;
                 if (target == _activeTab) return;
-                bool isLight = _config.theme == "light";
-                btn.Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(26, 30, 44));
+                btn.SetResourceReference(Button.BackgroundProperty, "SurfaceBgBrush");
             };
 
             _locButtons.Add(new Tuple<Button, string>(btn, locKey));
@@ -503,17 +982,24 @@ namespace SaveroApp
             {
                 _backupView.Visibility = Visibility.Visible;
                 _otherView.Visibility = Visibility.Collapsed;
+                if (_fabContainer != null) _fabContainer.Visibility = Visibility.Visible;
+                RefreshRootsList();
+                RefreshExclusionsList();
+                RefreshRedirectsList();
                 RefreshCards();
             }
             else if (tab == "OTHER")
             {
                 _backupView.Visibility = Visibility.Collapsed;
                 _otherView.Visibility = Visibility.Visible;
+                if (_fabContainer != null) _fabContainer.Visibility = Visibility.Collapsed;
                 RefreshRootsList();
                 RefreshExclusionsList();
                 RefreshRedirectsList();
                 UpdateRcloneStatusUI();
+                SwitchSettingsSection(_activeSettingsSection);
             }
+            UpdateWallpaperDisplay();
         }
 
         // ==========================================
@@ -535,18 +1021,41 @@ namespace SaveroApp
             actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Left: Title
             actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right: Filters
 
-            // Left: Section Title
-            _trackedHeader = new TextBlock
+            // Left: Compact Icon Buttons (Scanner & Add)
+            var leftActionsPanel = new StackPanel
             {
-                Text = I18n.T("TrackedItemsHeader"),
-                FontSize = 15,
-                FontWeight = FontWeights.Bold,
-                Foreground = _config.theme == "light" ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : new SolidColorBrush(Color.FromRgb(226, 232, 240)),
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            _locTextBlocks.Add(new Tuple<TextBlock, string>(_trackedHeader, "TrackedItemsHeader"));
-            Grid.SetColumn(_trackedHeader, 0);
-            actionGrid.Children.Add(_trackedHeader);
+            _tabBtnScanner = CreateFloatingCircleButton(
+                "SCANNER",
+                "M15.5,14 L14.71,14 L14.43,13.73 C15.41,12.59 16,11.11 16,9.5 C16,5.91 13.09,3 9.5,3 C5.91,3 3,5.91 3,9.5 C3,13.09 5.91,16 9.5,16 C11.11,16 12.59,15.41 13.73,14.43 L14,14.71 L14,15.5 L19,20.49 L20.49,19 L15.5,14 Z M9.5,14 C7.01,14 5,11.99 5,9.5 C5,7.01 7.01,5 9.5,5 C11.99,5 14,7.01 14,9.5 C14,11.99 11.99,14 9.5,14 Z",
+                I18n.T("TabScannerTip"),
+                HorizontalAlignment.Left,
+                new Thickness(0, 0, 12, 0),
+                64,
+                false);
+            _tabBtnScanner.VerticalAlignment = VerticalAlignment.Center;
+            _tabBtnScanner.Effect = null;
+            _tabBtnScanner.Click += (s, e) => OpenScannerDialog();
+
+            _tabBtnAddProgram = CreateFloatingCircleButton(
+                "ADD_PROGRAM",
+                "M19,13 L13,13 L13,19 L11,19 L11,13 L5,13 L5,11 L11,11 L11,5 L13,5 L13,11 L19,11 Z",
+                I18n.T("TabAddProgramTip"),
+                HorizontalAlignment.Left,
+                new Thickness(0),
+                64,
+                false);
+            _tabBtnAddProgram.VerticalAlignment = VerticalAlignment.Center;
+            _tabBtnAddProgram.Effect = null;
+            _tabBtnAddProgram.Click += (s, e) => OpenAddProgramDialog();
+
+            leftActionsPanel.Children.Add(_tabBtnScanner);
+            leftActionsPanel.Children.Add(_tabBtnAddProgram);
+            Grid.SetColumn(leftActionsPanel, 0);
+            actionGrid.Children.Add(leftActionsPanel);
 
             // Right: Filters
             var filterPanel = new StackPanel 
@@ -558,8 +1067,11 @@ namespace SaveroApp
             Grid.SetColumn(filterPanel, 1);
 
             _btnFilterAll = CreateFilterPill("FilterAll", "ALL");
+            _btnFilterAll.ToolTip = I18n.CurrentLanguage == "en" ? "Show all tracked games and programs" : "Показать все отслеживаемые игры и программы";
             _btnFilterGames = CreateFilterPill("FilterGames", "Game");
+            _btnFilterGames.ToolTip = I18n.CurrentLanguage == "en" ? "Show games only" : "Показать только игры";
             _btnFilterApps = CreateFilterPill("FilterApps", "App");
+            _btnFilterApps.ToolTip = I18n.CurrentLanguage == "en" ? "Show programs only" : "Показать только программы";
 
             filterPanel.Children.Add(_btnFilterAll);
             filterPanel.Children.Add(_btnFilterGames);
@@ -598,36 +1110,38 @@ namespace SaveroApp
             _checkBoxes.Clear();
             _textBoxes.Clear();
             _comboBoxes.Clear();
+            _appearanceRows.Clear();
+            _appearanceBadges.Clear();
+            _appearanceMutedTexts.Clear();
+            _contrastBars.Clear();
 
+            // ==========================================
+            // TAB 1 STACK: ОБЩИЕ (GENERAL)
+            // ==========================================
             var contentStack = new StackPanel
             {
                 Orientation = Orientation.Vertical,
-                Width = 840,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 20, 0, 40)
+                Margin = new Thickness(0, 4, 14, 24)
             };
 
-            // Section 1: General (Language, Theme, Auto-updates)
+            // Language row
             contentStack.Children.Add(CreateSectionHeaderWithInfo("OtherTitle", "InfoSettingsTitle", "InfoSettingsDesc"));
 
-            var genGrid = new Grid { Margin = new Thickness(0, 10, 0, 16) };
+            var langBox = CreateSettingsBox();
+            var genGrid = new Grid();
             genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-            genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+            genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
+            genGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // Language
             var lblLang = CreateLabel("LanguageLabel");
-            lblLang.Margin = new Thickness(0, 0, 12, 0);
+            lblLang.Margin = new Thickness(0, 0, 14, 0);
+            lblLang.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(lblLang, 0);
             genGrid.Children.Add(lblLang);
 
             _langCombo = new ComboBox
             {
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = _config.theme == "light" ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                FontSize = 13,
-                Padding = new Thickness(8, 5, 8, 5),
+                FontSize = 13.5,
                 VerticalAlignment = VerticalAlignment.Center
             };
             _langCombo.Items.Add("Русский язык (100%)");
@@ -648,50 +1162,8 @@ namespace SaveroApp
             genGrid.Children.Add(_langCombo);
             _comboBoxes.Add(_langCombo);
 
-            // Theme
-            var lblTheme = CreateLabel("ThemeLabel");
-            lblTheme.Margin = new Thickness(28, 0, 12, 0);
-            Grid.SetColumn(lblTheme, 2);
-            genGrid.Children.Add(lblTheme);
-
-            _themeCombo = new ComboBox
-            {
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = _config.theme == "light" ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                FontSize = 13,
-                Padding = new Thickness(8, 5, 8, 5),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _themeCombo.Items.Add("Тёмная (Dark)");
-            _themeCombo.Items.Add("Светлая (Light)");
-            _themeCombo.SelectedIndex = _config.theme == "light" ? 1 : 0;
-            _themeCombo.SelectionChanged += (s, e) =>
-            {
-                string newTheme = _themeCombo.SelectedIndex == 1 ? "light" : "dark";
-                if (_config.theme != newTheme)
-                {
-                    _config.theme = newTheme;
-                    BackupEngine.SaveConfig(_config);
-                    ApplyTheme(newTheme);
-                }
-            };
-            Grid.SetColumn(_themeCombo, 3);
-            genGrid.Children.Add(_themeCombo);
-            _comboBoxes.Add(_themeCombo);
-
-            contentStack.Children.Add(genGrid);
-
-            // Animated origami background option
-            var bgAnimPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 20) };
-            _chkBgAnim = CreateCheckBox("ChkBgAnim", _config.enableBackgroundAnimation);
-            _chkBgAnim.Click += (s, e) =>
-            {
-                _config.enableBackgroundAnimation = _chkBgAnim.IsChecked == true;
-                BackupEngine.SaveConfig(_config);
-                if (_bgCanvas != null) _bgCanvas.IsActive = _config.enableBackgroundAnimation;
-            };
-            bgAnimPanel.Children.Add(_chkBgAnim);
-            contentStack.Children.Add(bgAnimPanel);
+            langBox.Child = genGrid;
+            contentStack.Children.Add(langBox);
 
             // Section 2: Scanning options
             contentStack.Children.Add(CreateSectionHeaderWithInfo("SectionScanning", "InfoScanningTitle", "InfoScanningDesc"));
@@ -771,11 +1243,11 @@ namespace SaveroApp
                 Text = _config.maxZipArchivesToKeep.ToString(),
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 8, 0),
                 ToolTip = I18n.T("RetentionFullDesc")
             };
+            _retentionFullText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             retRow.Children.Add(_retentionFullText);
 
             var btnPlusFull = CreateStepperButton("+", () =>
@@ -812,11 +1284,11 @@ namespace SaveroApp
                 Text = _config.differentialLimit.ToString(),
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 8, 0),
                 ToolTip = I18n.T("RetentionDiffDesc")
             };
+            _retentionDiffText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             retRow.Children.Add(_retentionDiffText);
 
             var btnPlusDiff = CreateStepperButton("+", () =>
@@ -841,14 +1313,14 @@ namespace SaveroApp
 
             _formatCombo = new ComboBox
             {
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = _config.theme == "light" ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
                 FontSize = 13,
                 Padding = new Thickness(8, 4, 8, 4),
                 Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = I18n.T("FormatDesc")
             };
+            _formatCombo.SetResourceReference(ComboBox.BackgroundProperty, "ControlBgBrush");
+            _formatCombo.SetResourceReference(ComboBox.ForegroundProperty, "TextBrush");
             _formatCombo.Items.Add(I18n.T("FormatSimple"));
             _formatCombo.Items.Add(I18n.T("FormatZip"));
             _formatCombo.Items.Add(I18n.T("FormatBoth"));
@@ -898,20 +1370,20 @@ namespace SaveroApp
             {
                 Text = _config.backupFolder,
                 FontSize = 13,
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(65, 75, 95)),
                 Padding = new Thickness(10, 6, 10, 6),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 12, 0),
                 ToolTip = I18n.T("StoragePathDesc")
             };
+            _storagePathBox.SetResourceReference(TextBox.BackgroundProperty, "ControlBgBrush");
+            _storagePathBox.SetResourceReference(TextBox.ForegroundProperty, "TextBrush");
+            _storagePathBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
             _storagePathBox.TextChanged += (s, e) => { _config.backupFolder = _storagePathBox.Text; BackupEngine.SaveConfig(_config); };
             Grid.SetColumn(_storagePathBox, 1);
             pathRow.Children.Add(_storagePathBox);
             _textBoxes.Add(_storagePathBox);
 
-            var btnBrowseP = CreateStyledButton(I18n.T("BtnBrowse"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnBrowseP = CreateStyledButton(I18n.T("BtnBrowse"), Colors.Transparent, null, 13.5, false);
             btnBrowseP.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
@@ -950,13 +1422,13 @@ namespace SaveroApp
             {
                 Text = initialManUrl,
                 FontSize = 13.5,
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = new SolidColorBrush(Color.FromRgb(209, 213, 219)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(65, 75, 95)),
                 Padding = new Thickness(10, 6, 10, 6),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 12, 0)
             };
+            _manifestUrlBox.SetResourceReference(TextBox.BackgroundProperty, "ControlBgBrush");
+            _manifestUrlBox.SetResourceReference(TextBox.ForegroundProperty, "TextBrush");
+            _manifestUrlBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
             _manifestUrlBox.TextChanged += (s, e) =>
             {
                 string txt = _manifestUrlBox.Text.Trim();
@@ -976,11 +1448,11 @@ namespace SaveroApp
             manUrlRow.Children.Add(_manifestUrlBox);
             _textBoxes.Add(_manifestUrlBox);
 
-            _btnUpdateManifest = CreateStyledButton("🔄 " + I18n.T("BtnUpdateManifest"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            _btnUpdateManifest = CreateStyledButton("🔄 " + I18n.T("BtnUpdateManifest"), Colors.Transparent, null, 13.5, false);
             _btnUpdateManifest.Click += async (s, e) =>
             {
                 _btnUpdateManifest.IsEnabled = false;
-                _btnUpdateManifest.Content = "⏳ Обновление...";
+                _btnUpdateManifest.Content = I18n.CurrentLanguage == "en" ? "⏳ Updating..." : "⏳ Обновление...";
                 bool ok = false;
                 await Task.Run(() =>
                 {
@@ -992,11 +1464,17 @@ namespace SaveroApp
                 _manifestUpdatedText.Text = I18n.T("ManifestUpdated") + " " + _config.manifestLastUpdated;
                 if (ok)
                 {
-                    MessageBox.Show("Манифест успешно обновлен!\nБаза данных 12 500+ игр актуальна.", "Манифест", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en" ? "Manifest updated successfully!\nThe 12,500+ game database is up to date." : "Манифест успешно обновлен!\nБаза данных 12 500+ игр актуальна.",
+                        I18n.CurrentLanguage == "en" ? "Manifest" : "Манифест",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    MessageBox.Show("Не удалось загрузить базу игр.\nПроверьте подключение к интернету или ссылку на манифест.", "Ошибка обновления", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en" ? "Failed to download game database.\nCheck your internet connection or manifest URL." : "Не удалось загрузить базу игр.\nПроверьте подключение к интернету или ссылку на манифест.",
+                        I18n.CurrentLanguage == "en" ? "Update Error" : "Ошибка обновления",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             };
             Grid.SetColumn(_btnUpdateManifest, 1);
@@ -1010,17 +1488,17 @@ namespace SaveroApp
             {
                 Text = I18n.T("ManifestChecked") + " " + _config.manifestLastChecked,
                 FontSize = 13,
-                Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
                 Margin = new Thickness(0, 0, 20, 0)
             };
+            _manifestCheckedText.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
             manInfoRow.Children.Add(_manifestCheckedText);
 
             _manifestUpdatedText = new TextBlock
             {
                 Text = I18n.T("ManifestUpdated") + " " + _config.manifestLastUpdated,
-                FontSize = 13,
-                Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175))
+                FontSize = 13
             };
+            _manifestUpdatedText.SetResourceReference(TextBlock.ForegroundProperty, "MutedTextBrush");
             manInfoRow.Children.Add(_manifestUpdatedText);
             manStack.Children.Add(manInfoRow);
 
@@ -1048,14 +1526,14 @@ namespace SaveroApp
             {
                 Text = !string.IsNullOrEmpty(_config.rclonePath) ? _config.rclonePath : (detectedRcl ?? ""),
                 FontSize = 13.5,
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(65, 75, 95)),
                 Padding = new Thickness(10, 6, 10, 6),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 10, 0),
                 ToolTip = I18n.T("RclonePathDesc")
             };
+            _rclonePathBox.SetResourceReference(TextBox.BackgroundProperty, "ControlBgBrush");
+            _rclonePathBox.SetResourceReference(TextBox.ForegroundProperty, "TextBrush");
+            _rclonePathBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
             _rclonePathBox.TextChanged += (s, e) =>
             {
                 _config.rclonePath = _rclonePathBox.Text.Trim();
@@ -1067,14 +1545,14 @@ namespace SaveroApp
             rclRow.Children.Add(_rclonePathBox);
             _textBoxes.Add(_rclonePathBox);
 
-            var btnBrowseRcl = CreateStyledButton(I18n.T("BtnBrowseRclone"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnBrowseRcl = CreateStyledButton(I18n.T("BtnBrowseRclone"), Colors.Transparent, null, 13.5, false);
             btnBrowseRcl.Margin = new Thickness(0, 0, 8, 0);
             btnBrowseRcl.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog())
                 {
-                    ofd.Title = "Выберите исполняемый файл rclone.exe";
-                    ofd.Filter = "Исполняемые файлы (*.exe)|*.exe|Все файлы (*.*)|*.*";
+                    ofd.Title = I18n.CurrentLanguage == "en" ? "Select rclone.exe executable" : "Выберите исполняемый файл rclone.exe";
+                    ofd.Filter = I18n.CurrentLanguage == "en" ? "Executables (*.exe)|*.exe|All files (*.*)|*.*" : "Исполняемые файлы (*.exe)|*.exe|Все файлы (*.*)|*.*";
                     if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                     {
                         _rclonePathBox.Text = ofd.FileName;
@@ -1085,7 +1563,7 @@ namespace SaveroApp
             rclRow.Children.Add(btnBrowseRcl);
             _locButtons.Add(new Tuple<Button, string>(btnBrowseRcl, "BtnBrowseRclone"));
 
-            _btnGetRclone = CreateStyledButton(I18n.T("BtnGetRclone"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            _btnGetRclone = CreateStyledButton(I18n.T("BtnGetRclone"), Colors.Transparent, null, 13.5, false);
             _btnGetRclone.Click += async (s, e) =>
             {
                 var choice = MessageBox.Show(
@@ -1099,7 +1577,7 @@ namespace SaveroApp
                 if (choice == MessageBoxResult.Yes)
                 {
                     _btnGetRclone.IsEnabled = false;
-                    _btnGetRclone.Content = "⏳ Скачивание...";
+                    _btnGetRclone.Content = I18n.CurrentLanguage == "en" ? "⏳ Downloading..." : "⏳ Скачивание...";
                     bool ok = false;
                     string destExe = Path.Combine(BackupEngine.AppDir, "rclone.exe");
                     await Task.Run(() =>
@@ -1205,13 +1683,13 @@ namespace SaveroApp
 
             _rcloneRemotesCombo = new ComboBox
             {
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = _config.theme == "light" ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
                 FontSize = 13.5,
                 Margin = new Thickness(10, 0, 20, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = I18n.T("CloudRemoteDesc")
             };
+            _rcloneRemotesCombo.SetResourceReference(ComboBox.BackgroundProperty, "ControlBgBrush");
+            _rcloneRemotesCombo.SetResourceReference(ComboBox.ForegroundProperty, "TextBrush");
             _rcloneRemotesCombo.SelectionChanged += (s, e) =>
             {
                 if (_rcloneRemotesCombo.SelectedItem != null)
@@ -1238,14 +1716,14 @@ namespace SaveroApp
             {
                 Text = _config.rcloneArgs ?? "--fast-list --ignore-checksum",
                 FontSize = 13.5,
-                Background = new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(65, 75, 95)),
                 Padding = new Thickness(8, 5, 8, 5),
                 Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = I18n.T("CloudArgsDesc")
             };
+            _rcloneArgsBox.SetResourceReference(TextBox.BackgroundProperty, "ControlBgBrush");
+            _rcloneArgsBox.SetResourceReference(TextBox.ForegroundProperty, "TextBrush");
+            _rcloneArgsBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
             _rcloneArgsBox.TextChanged += (s, e) =>
             {
                 _config.rcloneArgs = _rcloneArgsBox.Text.Trim();
@@ -1260,7 +1738,7 @@ namespace SaveroApp
 
             // Row 4: Action buttons & Sync Checkbox
             var rclActionRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-            _btnSyncCloudNow = CreateStyledButton(I18n.T("BtnSyncCloudNow"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            _btnSyncCloudNow = CreateStyledButton(I18n.T("BtnSyncCloudNow"), Colors.Transparent, null, 13.5, false);
             _btnSyncCloudNow.Click += async (s, e) =>
             {
                 _btnSyncCloudNow.IsEnabled = false;
@@ -1271,11 +1749,17 @@ namespace SaveroApp
                 _btnSyncCloudNow.Content = I18n.T("BtnSyncCloudNow");
                 if (ok)
                 {
-                    MessageBox.Show("Синхронизация с облачным хранилищем успешно завершена!", "Облако", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en" ? "Cloud storage sync completed successfully!" : "Синхронизация с облачным хранилищем успешно завершена!",
+                        I18n.CurrentLanguage == "en" ? "Cloud" : "Облако",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    MessageBox.Show("Ошибка синхронизации с облаком. Проверьте настройки rclone и файл backup.log.", "Облако", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en" ? "Cloud sync failed. Check rclone settings and backup.log." : "Ошибка синхронизации с облаком. Проверьте настройки rclone и файл backup.log.",
+                        I18n.CurrentLanguage == "en" ? "Cloud" : "Облако",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             };
             rclActionRow.Children.Add(_btnSyncCloudNow);
@@ -1305,14 +1789,14 @@ namespace SaveroApp
             _rootsStack = new StackPanel { Orientation = Orientation.Vertical };
             rootsMain.Children.Add(_rootsStack);
 
-            var btnAddRoot = CreateStyledButton(I18n.T("BtnAddRoot"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddRoot = CreateStyledButton(I18n.T("BtnAddRoot"), Colors.Transparent, null, 13.5, false);
             btnAddRoot.Margin = new Thickness(0, 12, 0, 0);
             btnAddRoot.HorizontalAlignment = HorizontalAlignment.Left;
             btnAddRoot.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
                 {
-                    fbd.Description = "Выберите корневую папку с играми (Steam, Epic Games, GOG и др.):";
+                    fbd.Description = I18n.CurrentLanguage == "en" ? "Select root game folder (Steam, Epic Games, GOG, etc.):" : "Выберите корневую папку с играми (Steam, Epic Games, GOG и др.):";
                     if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                     {
                         string p = fbd.SelectedPath;
@@ -1351,13 +1835,13 @@ namespace SaveroApp
             exclStack.Children.Add(_exclusionPathsStack);
 
             var exclPathBtns = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
-            var btnAddExFolder = CreateStyledButton(I18n.T("BtnAddExFolder"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddExFolder = CreateStyledButton(I18n.T("BtnAddExFolder"), Colors.Transparent, null, 13.5, false);
             btnAddExFolder.Margin = new Thickness(0, 0, 8, 0);
             btnAddExFolder.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
                 {
-                    fbd.Description = "Выберите папку для исключения из резервной копии:";
+                    fbd.Description = I18n.CurrentLanguage == "en" ? "Select folder to exclude from backup:" : "Выберите папку для исключения из резервной копии:";
                     if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                     {
                         if (!_config.exclusionPaths.Contains(fbd.SelectedPath))
@@ -1373,13 +1857,13 @@ namespace SaveroApp
             exclPathBtns.Children.Add(btnAddExFolder);
             _locButtons.Add(new Tuple<Button, string>(btnAddExFolder, "BtnAddExFolder"));
 
-            var btnAddExFile = CreateStyledButton(I18n.T("BtnAddExFile"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddExFile = CreateStyledButton(I18n.T("BtnAddExFile"), Colors.Transparent, null, 13.5, false);
             btnAddExFile.Margin = new Thickness(0, 0, 8, 0);
             btnAddExFile.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog())
                 {
-                    ofd.Title = "Выберите файл для исключения из резервной копии:";
+                    ofd.Title = I18n.CurrentLanguage == "en" ? "Select file to exclude from backup:" : "Выберите файл для исключения из резервной копии:";
                     if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                     {
                         if (!_config.exclusionPaths.Contains(ofd.FileName))
@@ -1395,10 +1879,13 @@ namespace SaveroApp
             exclPathBtns.Children.Add(btnAddExFile);
             _locButtons.Add(new Tuple<Button, string>(btnAddExFile, "BtnAddExFile"));
 
-            var btnAddExManual = CreateStyledButton(I18n.T("BtnAddExManual"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddExManual = CreateStyledButton(I18n.T("BtnAddExManual"), Colors.Transparent, null, 13.5, false);
             btnAddExManual.Click += (s, e) =>
             {
-                var dlg = new PromptDialog("Добавить исключение пути", "Введите путь к папке, файлу или маску (например *.log, CrashDumps):", "", this, _config.theme == "light");
+                var dlg = new PromptDialog(
+                    I18n.CurrentLanguage == "en" ? "Add Path Exclusion" : "Добавить исключение пути",
+                    I18n.CurrentLanguage == "en" ? "Enter folder, file path, or mask (e.g. *.log, CrashDumps):" : "Введите путь к папке, файлу или маску (например *.log, CrashDumps):",
+                    "", this, AppearanceHelper.ResolveIsLight(_config), _config);
                 if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.InputText))
                 {
                     if (!_config.exclusionPaths.Contains(dlg.InputText))
@@ -1423,11 +1910,14 @@ namespace SaveroApp
             _exclusionRegistryStack = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 10) };
             exclStack.Children.Add(_exclusionRegistryStack);
 
-            var btnAddExReg = CreateStyledButton(I18n.T("BtnAddExRegistry"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddExReg = CreateStyledButton(I18n.T("BtnAddExRegistry"), Colors.Transparent, null, 13.5, false);
             btnAddExReg.HorizontalAlignment = HorizontalAlignment.Left;
             btnAddExReg.Click += (s, e) =>
             {
-                var dlg = new PromptDialog("Исключение реестра", "Введите ветку реестра Windows (например HKEY_CURRENT_USER\\Software\\GameName\\Temp):", "HKEY_CURRENT_USER\\Software\\", this, _config.theme == "light");
+                var dlg = new PromptDialog(
+                    I18n.CurrentLanguage == "en" ? "Registry Exclusion" : "Исключение реестра",
+                    I18n.CurrentLanguage == "en" ? "Enter Windows registry key (e.g. HKEY_CURRENT_USER\\Software\\GameName\\Temp):" : "Введите ветку реестра Windows (например HKEY_CURRENT_USER\\Software\\GameName\\Temp):",
+                    "HKEY_CURRENT_USER\\Software\\", this, AppearanceHelper.ResolveIsLight(_config), _config);
                 if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.InputText))
                 {
                     string norm = BackupEngine.NormalizeRegistryKey(dlg.InputText);
@@ -1464,11 +1954,11 @@ namespace SaveroApp
             _redirectsStack = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 12) };
             redirStack.Children.Add(_redirectsStack);
 
-            var btnAddRedirect = CreateStyledButton(I18n.T("BtnAddRedirect"), Color.FromRgb(35, 41, 58), Brushes.White, 13.5, false);
+            var btnAddRedirect = CreateStyledButton(I18n.T("BtnAddRedirect"), Colors.Transparent, null, 13.5, false);
             btnAddRedirect.HorizontalAlignment = HorizontalAlignment.Left;
             btnAddRedirect.Click += (s, e) =>
             {
-                var dlg = new AddRedirectDialog(this, _config.theme == "light");
+                var dlg = new AddRedirectDialog(this, AppearanceHelper.ResolveIsLight(_config), _config);
                 if (dlg.ShowDialog() == true)
                 {
                     _config.redirects.Add(new RedirectRule(dlg.SourcePath, dlg.TargetPath));
@@ -1483,13 +1973,1075 @@ namespace SaveroApp
             redirBox.Child = redirStack;
             contentStack.Children.Add(redirBox);
 
-            _otherView = new ScrollViewer
+            _generalSettingsScroll = new ScrollViewer
             {
                 Content = contentStack,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+
+            // ==========================================
+            // TAB 2 STACK: ОФОРМЛЕНИЕ (APPEARANCE)
+            // ==========================================
+            var appearanceStack = BuildAppearanceSettingsStack();
+            _appearanceSettingsScroll = new ScrollViewer
+            {
+                Content = appearanceStack,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Visibility = Visibility.Collapsed
             };
+
+            // ==========================================
+            // 2-PANE MODAL CONTAINER (SIDEBAR + CONTENT)
+            // ==========================================
+            _settingsModalCard = new Border
+            {
+                CornerRadius = new CornerRadius(18),
+                BorderThickness = new Thickness(1),
+                MaxWidth = 1040,
+                Margin = new Thickness(40, 8, 40, 28),
+                VerticalAlignment = VerticalAlignment.Stretch,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = Colors.Black,
+                    BlurRadius = 28,
+                    ShadowDepth = 6,
+                    Opacity = 0.5
+                }
+            };
+
+            var modalGrid = new Grid();
+            modalGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+            modalGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // Left Sidebar
+            _settingsSidebarBorder = new Border
+            {
+                CornerRadius = new CornerRadius(18, 0, 0, 18),
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                Padding = new Thickness(16, 22, 16, 22)
+            };
+            var sideStack = new StackPanel { Orientation = Orientation.Vertical };
+
+            var sideTitle = new TextBlock
+            {
+                Text = I18n.T("SettingsTitle"),
+                FontSize = 18,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(10, 0, 0, 18)
+            };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(sideTitle, "SettingsTitle"));
+            _sectionHeaderTexts.Add(sideTitle);
+            sideStack.Children.Add(sideTitle);
+
+            _settingsNavGeneral = CreateSettingsSidebarButton("⚙️", "SettingsTabGeneral", "GENERAL");
+            _settingsNavGeneral.Click += (s, e) => SwitchSettingsSection("GENERAL");
+            sideStack.Children.Add(_settingsNavGeneral);
+
+            _settingsNavAppearance = CreateSettingsSidebarButton("🎨", "SettingsTabAppearance", "APPEARANCE");
+            _settingsNavAppearance.Margin = new Thickness(0, 6, 0, 0);
+            _settingsNavAppearance.Click += (s, e) => SwitchSettingsSection("APPEARANCE");
+            sideStack.Children.Add(_settingsNavAppearance);
+
+            _settingsSidebarBorder.Child = sideStack;
+            Grid.SetColumn(_settingsSidebarBorder, 0);
+            modalGrid.Children.Add(_settingsSidebarBorder);
+
+            // Right Content Panel
+            var rightGrid = new Grid { Margin = new Thickness(28, 22, 20, 18) };
+            rightGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            rightGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var rightHeaderGrid = new Grid { Margin = new Thickness(0, 0, 8, 16) };
+            rightHeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            rightHeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var rightTitleStack = new StackPanel { Orientation = Orientation.Vertical };
+            _settingsRightTitle = new TextBlock
+            {
+                Text = I18n.T("SettingsTabGeneral"),
+                FontSize = 20,
+                FontWeight = FontWeights.Bold
+            };
+            _sectionHeaderTexts.Add(_settingsRightTitle);
+            rightTitleStack.Children.Add(_settingsRightTitle);
+
+            _settingsRightSubtitle = new TextBlock
+            {
+                Text = I18n.T("GeneralSubtitle"),
+                FontSize = 13,
+                Margin = new Thickness(0, 3, 0, 0)
+            };
+            _appearanceMutedTexts.Add(_settingsRightSubtitle);
+            rightTitleStack.Children.Add(_settingsRightSubtitle);
+
+            Grid.SetColumn(rightTitleStack, 0);
+            rightHeaderGrid.Children.Add(rightTitleStack);
+
+            var btnModalClose = new Button
+            {
+                Width = 34,
+                Height = 34,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                VerticalAlignment = VerticalAlignment.Top,
+                ToolTip = I18n.CurrentLanguage == "en" ? "Close (Esc)" : "Закрыть (Esc)"
+            };
+            var closeTpl = new ControlTemplate(typeof(Button));
+            var closeBorder = new FrameworkElementFactory(typeof(Border));
+            closeBorder.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            closeBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(17));
+            var closePath = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+            closePath.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse("M0,0 L10,10 M10,0 L0,10"));
+            closePath.SetValue(System.Windows.Shapes.Path.StrokeProperty, new DynamicResourceExtension("MutedTextBrush"));
+            closePath.SetValue(System.Windows.Shapes.Path.StrokeThicknessProperty, 1.4);
+            closePath.SetValue(System.Windows.Shapes.Path.WidthProperty, 11.0);
+            closePath.SetValue(System.Windows.Shapes.Path.HeightProperty, 11.0);
+            closePath.SetValue(System.Windows.Shapes.Path.StretchProperty, Stretch.Uniform);
+            closeBorder.AppendChild(closePath);
+            closeTpl.VisualTree = closeBorder;
+            btnModalClose.Template = closeTpl;
+            btnModalClose.MouseEnter += (s, e) => btnModalClose.Background = TryFindResource("ControlHoverBgBrush") as Brush;
+            btnModalClose.MouseLeave += (s, e) => btnModalClose.Background = Brushes.Transparent;
+            btnModalClose.Click += (s, e) => SwitchTab("BACKUP");
+            Grid.SetColumn(btnModalClose, 1);
+            rightHeaderGrid.Children.Add(btnModalClose);
+
+            Grid.SetRow(rightHeaderGrid, 0);
+            rightGrid.Children.Add(rightHeaderGrid);
+
+            var rightBodyGrid = new Grid();
+            rightBodyGrid.Children.Add(_generalSettingsScroll);
+            rightBodyGrid.Children.Add(_appearanceSettingsScroll);
+            Grid.SetRow(rightBodyGrid, 1);
+            rightGrid.Children.Add(rightBodyGrid);
+
+            Grid.SetColumn(rightGrid, 1);
+            modalGrid.Children.Add(rightGrid);
+
+            _settingsModalCard.Child = modalGrid;
+
+            _otherView = new Grid
+            {
+                Background = Brushes.Transparent,
+                Visibility = Visibility.Collapsed
+            };
+            _otherView.Children.Add(_settingsModalCard);
+            _otherView.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                if (!IsDescendantOf(e.OriginalSource as DependencyObject, _settingsModalCard))
+                {
+                    SwitchTab("BACKUP");
+                }
+            };
+        }
+
+        private Button CreateSettingsSidebarButton(string icon, string locKey, string tag)
+        {
+            var btn = new Button
+            {
+                Tag = tag,
+                Height = 42,
+                Padding = new Thickness(14, 0, 14, 0),
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand,
+                HorizontalContentAlignment = HorizontalAlignment.Left
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(new TextBlock { Text = icon, FontSize = 15, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+            var lbl = new TextBlock { Text = I18n.T(locKey), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(lbl, locKey));
+            row.Children.Add(lbl);
+            btn.Content = row;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var b = new FrameworkElementFactory(typeof(Border));
+            b.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
+            b.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            b.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
+            b.AppendChild(cp);
+            tpl.VisualTree = b;
+            btn.Template = tpl;
+            return btn;
+        }
+
+        private void SwitchSettingsSection(string section)
+        {
+            _activeSettingsSection = section == "APPEARANCE" ? "APPEARANCE" : "GENERAL";
+            if (_generalSettingsScroll != null)
+                _generalSettingsScroll.Visibility = _activeSettingsSection == "GENERAL" ? Visibility.Visible : Visibility.Collapsed;
+            if (_appearanceSettingsScroll != null)
+                _appearanceSettingsScroll.Visibility = _activeSettingsSection == "APPEARANCE" ? Visibility.Visible : Visibility.Collapsed;
+
+            if (_settingsRightTitle != null)
+                _settingsRightTitle.Text = I18n.T(_activeSettingsSection == "APPEARANCE" ? "SettingsTabAppearance" : "SettingsTabGeneral");
+            if (_settingsRightSubtitle != null)
+                _settingsRightSubtitle.Text = I18n.T(_activeSettingsSection == "APPEARANCE" ? "AppearanceSubtitle" : "GeneralSubtitle");
+
+            UpdateSettingsSidebarTheme();
+        }
+
+        private void UpdateSettingsSidebarTheme()
+        {
+            var p = WindowHelper.BuildThemePalette(_config);
+            Brush activeBg = p.AccentSoftBrush;
+            Brush activeFg = p.TextBrush;
+            Brush inactiveFg = p.MutedTextBrush;
+
+            if (_settingsNavGeneral != null)
+            {
+                bool on = _activeSettingsSection == "GENERAL";
+                _settingsNavGeneral.Background = on ? activeBg : Brushes.Transparent;
+                _settingsNavGeneral.Foreground = on ? activeFg : inactiveFg;
+            }
+            if (_settingsNavAppearance != null)
+            {
+                bool on = _activeSettingsSection == "APPEARANCE";
+                _settingsNavAppearance.Background = on ? activeBg : Brushes.Transparent;
+                _settingsNavAppearance.Foreground = on ? activeFg : inactiveFg;
+            }
+        }
+
+        private StackPanel BuildAppearanceSettingsStack()
+        {
+            var stack = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 14, 24) };
+
+            // Section Header: Visual
+            var secVisual = new TextBlock { Text = I18n.T("AppearanceSectionVisual"), FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(secVisual, "AppearanceSectionVisual"));
+            _appearanceMutedTexts.Add(secVisual);
+            stack.Children.Add(secVisual);
+
+            // Visual Settings Card
+            var visCard = CreateSettingsBox();
+            visCard.CornerRadius = new CornerRadius(14);
+            var visStack = new StackPanel { Orientation = Orientation.Vertical };
+
+            // 1. Mode segmented control: Light | Dark | System
+            var modeSeg = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(3),
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            _appearanceBadges.Add(modeSeg);
+            var modeRow = new StackPanel { Orientation = Orientation.Horizontal };
+            _modeLightBtn = CreateSegmentModeBtn("☀️", "ModeLight", "light");
+            _modeDarkBtn = CreateSegmentModeBtn("🌙", "ModeDark", "dark");
+            _modeSystemBtn = CreateSegmentModeBtn("🖥️", "ModeSystem", "system");
+            modeRow.Children.Add(_modeLightBtn);
+            modeRow.Children.Add(_modeDarkBtn);
+            modeRow.Children.Add(_modeSystemBtn);
+            modeSeg.Child = modeRow;
+            visStack.Children.Add(CreateAppearanceRow("ModeLabel", modeSeg, true));
+
+            // 2. Theme Preset ComboBox
+            _themePresetCombo = new ComboBox { Width = 220, FontSize = 13.5 };
+            foreach (var p in AppearanceHelper.GetThemePresets())
+                _themePresetCombo.Items.Add(p.Name);
+            _themePresetCombo.Items.Add(I18n.T("ThemeCustom"));
+            SelectThemePresetInCombo();
+            _themePresetCombo.SelectionChanged += (s, e) =>
+            {
+                if (_suppressAppearanceEvents) return;
+                var presets = AppearanceHelper.GetThemePresets();
+                if (_themePresetCombo.SelectedIndex >= 0 && _themePresetCombo.SelectedIndex < presets.Count)
+                {
+                    var p = presets[_themePresetCombo.SelectedIndex];
+                    _config.themePreset = p.Name;
+                    _config.accentColor = p.AccentHex;
+                    _config.backgroundColor = p.BackgroundHex;
+                    _config.textColor = p.TextHex;
+                    _config.themeMode = p.IsLight ? "light" : "dark";
+                    _config.theme = p.IsLight ? "light" : "dark";
+                    BackupEngine.SaveConfig(_config);
+                    SyncAppearanceControls();
+                    ApplyTheme(_config.theme);
+                }
+                else if (_themePresetCombo.SelectedIndex == presets.Count)
+                {
+                    _config.themePreset = "Custom";
+                    if (!string.IsNullOrEmpty(_config.customAccentColor)) _config.accentColor = _config.customAccentColor;
+                    if (!string.IsNullOrEmpty(_config.customBackgroundColor)) _config.backgroundColor = _config.customBackgroundColor;
+                    if (!string.IsNullOrEmpty(_config.customTextColor)) _config.textColor = _config.customTextColor;
+                    BackupEngine.SaveConfig(_config);
+                    SyncAppearanceControls();
+                    ApplyTheme(_config.theme);
+                }
+            };
+            _comboBoxes.Add(_themePresetCombo);
+            visStack.Children.Add(CreateAppearanceRow("ThemePresetLabel", _themePresetCombo, true));
+
+            // 3. Accent Color Swatch Pill
+            _accentSwatchBtn = CreateColorSwatchButton(_config.accentColor, (hex) =>
+            {
+                _config.accentColor = hex;
+                _config.customAccentColor = hex;
+                _config.themePreset = "Custom";
+                BackupEngine.SaveConfig(_config);
+                SyncAppearanceControls();
+                ApplyTheme(_config.theme);
+            });
+            visStack.Children.Add(CreateAppearanceRow("AccentLabel", _accentSwatchBtn, true));
+
+            // 4. Background Color Swatch Pill
+            _bgSwatchBtn = CreateColorSwatchButton(_config.backgroundColor, (hex) =>
+            {
+                _config.backgroundColor = hex;
+                _config.customBackgroundColor = hex;
+                _config.themePreset = "Custom";
+                BackupEngine.SaveConfig(_config);
+                SyncAppearanceControls();
+                ApplyTheme(_config.theme);
+            });
+            visStack.Children.Add(CreateAppearanceRow("BackgroundLabel", _bgSwatchBtn, true));
+
+            // 5. Text Color Swatch Pill
+            _textSwatchBtn = CreateColorSwatchButton(_config.textColor, (hex) =>
+            {
+                _config.textColor = hex;
+                _config.customTextColor = hex;
+                _config.themePreset = "Custom";
+                BackupEngine.SaveConfig(_config);
+                SyncAppearanceControls();
+                ApplyTheme(_config.theme);
+            });
+            visStack.Children.Add(CreateAppearanceRow("TextColorLabel", _textSwatchBtn, true));
+
+            // 6. Contrast Slider (0..100)
+            var contrastPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _contrastSlider = CreateModernSlider(0, 100, _config.contrast, 175);
+            _contrastValBadge = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(12, 0, 0, 0), MinWidth = 46 };
+            _contrastValText = new TextBlock { Text = _config.contrast.ToString(), FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            _labels.Add(_contrastValText);
+            _contrastValBadge.Child = _contrastValText;
+            _appearanceBadges.Add(_contrastValBadge);
+            _contrastSlider.ValueChanged += (s, e) =>
+            {
+                int val = (int)Math.Round(_contrastSlider.Value);
+                _contrastValText.Text = val.ToString();
+                if (_suppressAppearanceEvents) return;
+                _config.contrast = val;
+                BackupEngine.SaveConfig(_config);
+                ApplyTheme(_config.theme);
+            };
+            contrastPanel.Children.Add(_contrastSlider);
+            contrastPanel.Children.Add(_contrastValBadge);
+            visStack.Children.Add(CreateAppearanceRow("ContrastLabel", contrastPanel, true));
+
+            // 7. Glass Theme (BETA) Toggle
+            _glassToggleChk = CreatePillToggleSwitch(_config.glassTheme, (on) =>
+            {
+                _config.glassTheme = on;
+                BackupEngine.SaveConfig(_config);
+                ApplyTheme(_config.theme);
+            });
+            visStack.Children.Add(CreateAppearanceRowWithBadge("GlassThemeLabel", "BadgeBeta", _glassToggleChk, true));
+
+            // 8. Animated Origami Constellation Toggle + Color Swatch
+            _constellationSwatchBtn = CreateColorSwatchButton(_config.constellationColor ?? "#A78BFA", (hex) =>
+            {
+                _config.constellationColor = hex;
+                UpdateSwatchAppearance(_constellationSwatchBtn, hex);
+                BackupEngine.SaveConfig(_config);
+                if (_bgCanvas != null)
+                    _bgCanvas.SetAccentColor(AppearanceHelper.ParseHexColor(hex, Color.FromRgb(167, 139, 250)));
+            });
+            _constellationSwatchBtn.Margin = new Thickness(0, 0, 12, 0);
+            _constellationSwatchBtn.IsEnabled = _config.enableBackgroundAnimation;
+            _constellationSwatchBtn.Opacity = _config.enableBackgroundAnimation ? 1.0 : 0.4;
+            _constellationSwatchBtn.ToolTip = (I18n.CurrentLanguage == "en") ? "Constellation color" : "Цвет созвездий";
+
+            _animBgToggleChk = CreatePillToggleSwitch(_config.enableBackgroundAnimation, (on) =>
+            {
+                _config.enableBackgroundAnimation = on;
+                BackupEngine.SaveConfig(_config);
+                if (_bgCanvas != null) _bgCanvas.IsActive = on;
+                if (_constellationSwatchBtn != null)
+                {
+                    _constellationSwatchBtn.IsEnabled = on;
+                    _constellationSwatchBtn.Opacity = on ? 1.0 : 0.4;
+                }
+            });
+            var animBgRightPanel = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            animBgRightPanel.Children.Add(_constellationSwatchBtn);
+            animBgRightPanel.Children.Add(_animBgToggleChk);
+            visStack.Children.Add(CreateAppearanceRow("AnimatedBgLabel", animBgRightPanel, false));
+
+            visCard.Child = visStack;
+            stack.Children.Add(visCard);
+
+            // ==========================================
+            // WALLPAPER SECTION HEADER + BUTTONS
+            // ==========================================
+            var wpHeaderDock = new DockPanel { Margin = new Thickness(0, 16, 0, 10) };
+            var wpTitleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var wpTitle = new TextBlock { Text = I18n.T("WallpaperTitle"), FontSize = 15.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(wpTitle, "WallpaperTitle"));
+            _sectionHeaderTexts.Add(wpTitle);
+            wpTitleRow.Children.Add(wpTitle);
+            var wpNewBadge = CreateAccentTagBadge("BadgeNew");
+            wpNewBadge.Margin = new Thickness(8, 0, 0, 0);
+            wpTitleRow.Children.Add(wpNewBadge);
+            DockPanel.SetDock(wpTitleRow, Dock.Left);
+            wpHeaderDock.Children.Add(wpTitleRow);
+
+            var wpBtnsRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            _btnChooseWallpaper = CreateMiniButton(string.IsNullOrEmpty(_config.wallpaperPath) ? I18n.T("BtnChooseWallpaper") : I18n.T("BtnReplaceWallpaper"), Colors.Transparent);
+            _btnChooseWallpaper.Click += (s, e) =>
+            {
+                using (var ofd = new OpenFileDialog())
+                {
+                    ofd.Title = I18n.CurrentLanguage == "en" ? "Choose Wallpaper Image" : "Выберите изображение для обоев";
+                    ofd.Filter = I18n.CurrentLanguage == "en" ? "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp" : "Изображения (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp";
+                    if (ofd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    {
+                        _config.wallpaperPath = ofd.FileName;
+                        BackupEngine.SaveConfig(_config);
+                        UpdateWallpaperButtonsText();
+                        UpdateWallpaperDisplay(true);
+                    }
+                }
+            };
+            wpBtnsRow.Children.Add(_btnChooseWallpaper);
+
+            _btnRemoveWallpaper = CreateMiniButton(I18n.T("BtnRemoveWallpaper"), Colors.Transparent);
+            _btnRemoveWallpaper.Visibility = string.IsNullOrEmpty(_config.wallpaperPath) ? Visibility.Collapsed : Visibility.Visible;
+            _btnRemoveWallpaper.Click += (s, e) =>
+            {
+                _config.wallpaperPath = "";
+                _wallpaperBitmap = null;
+                _loadedWallpaperKey = "";
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperButtonsText();
+                UpdateWallpaperDisplay(true);
+            };
+            wpBtnsRow.Children.Add(_btnRemoveWallpaper);
+            DockPanel.SetDock(wpBtnsRow, Dock.Right);
+            wpHeaderDock.Children.Add(wpBtnsRow);
+            stack.Children.Add(wpHeaderDock);
+
+            // Wallpaper Settings Card
+            var wpCard = CreateSettingsBox();
+            wpCard.CornerRadius = new CornerRadius(14);
+            var wpStack = new StackPanel { Orientation = Orientation.Vertical };
+
+            // Live Previews Grid (Main Screen vs Settings Screen)
+            var previewsGrid = new Grid { Margin = new Thickness(0, 2, 0, 14) };
+            previewsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            previewsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+            previewsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // Preview 1: Main Screen
+            var prev1Stack = new StackPanel { Orientation = Orientation.Vertical };
+            var lblPrevMain = new TextBlock { Text = I18n.T("PreviewMainLabel"), FontSize = 12, Margin = new Thickness(2, 0, 0, 6) };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(lblPrevMain, "PreviewMainLabel"));
+            _appearanceMutedTexts.Add(lblPrevMain);
+            prev1Stack.Children.Add(lblPrevMain);
+
+            _previewMainBlur = new System.Windows.Media.Effects.BlurEffect { Radius = _config.wallpaperBlur * 0.45 };
+            _previewMainImg = new Image { Stretch = Stretch.UniformToFill, Effect = _previewMainBlur };
+            _previewMainFade = new Rectangle { IsHitTestVisible = false };
+            _previewMainPill = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(18, 0, 18, 12), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Stretch };
+            _previewMainText = new TextBlock { Text = I18n.T("PreviewMainPlaceholder"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(_previewMainText, "PreviewMainPlaceholder"));
+            _previewMainPill.Child = _previewMainText;
+
+            var p1Inner = new Grid { ClipToBounds = true };
+            p1Inner.Children.Add(_previewMainImg);
+            p1Inner.Children.Add(_previewMainFade);
+            p1Inner.Children.Add(_previewMainPill);
+            _previewMainCard = new Border { Height = 132, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), ClipToBounds = true, Child = p1Inner };
+            prev1Stack.Children.Add(_previewMainCard);
+            Grid.SetColumn(prev1Stack, 0);
+            previewsGrid.Children.Add(prev1Stack);
+
+            // Preview 2: Settings Screen
+            var prev2Stack = new StackPanel { Orientation = Orientation.Vertical };
+            var lblPrevSet = new TextBlock { Text = I18n.T("PreviewSettingsLabel"), FontSize = 12, Margin = new Thickness(2, 0, 0, 6) };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(lblPrevSet, "PreviewSettingsLabel"));
+            _appearanceMutedTexts.Add(lblPrevSet);
+            prev2Stack.Children.Add(lblPrevSet);
+
+            _previewSettingsBlur = new System.Windows.Media.Effects.BlurEffect { Radius = _config.wallpaperBlur * 0.45 };
+            _previewSettingsImg = new Image { Stretch = Stretch.UniformToFill, Effect = _previewSettingsBlur };
+            _previewSettingsFade = new Rectangle { IsHitTestVisible = false };
+            _previewSettingsText = new TextBlock { Text = I18n.T("PreviewSettingsOverlayText"), FontSize = 12, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 18, 0) };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(_previewSettingsText, "PreviewSettingsOverlayText"));
+
+            var p2Inner = new Grid { ClipToBounds = true };
+            p2Inner.Children.Add(_previewSettingsImg);
+            p2Inner.Children.Add(_previewSettingsFade);
+            p2Inner.Children.Add(_previewSettingsText);
+            _previewSettingsCard = new Border { Height = 132, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), ClipToBounds = true, Child = p2Inner };
+            prev2Stack.Children.Add(_previewSettingsCard);
+            Grid.SetColumn(prev2Stack, 2);
+            previewsGrid.Children.Add(prev2Stack);
+
+            wpStack.Children.Add(previewsGrid);
+
+            // Wallpaper Show On Combo
+            _wpShowOnCombo = new ComboBox { Width = 220, FontSize = 13.5 };
+            _wpShowOnCombo.Items.Add(I18n.T("ShowOnAll"));
+            _wpShowOnCombo.Items.Add(I18n.T("ShowOnMain"));
+            _wpShowOnCombo.SelectedIndex = _config.wallpaperShowOn == "main" ? 1 : 0;
+            _wpShowOnCombo.SelectionChanged += (s, e) =>
+            {
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperShowOn = _wpShowOnCombo.SelectedIndex == 1 ? "main" : "all";
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            };
+            _comboBoxes.Add(_wpShowOnCombo);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperShowOnLabel", _wpShowOnCombo, true));
+
+            // Wallpaper Effect Combo
+            _wpEffectCombo = new ComboBox { Width = 220, FontSize = 13.5 };
+            _wpEffectCombo.Items.Add(I18n.T("EffectNone"));
+            _wpEffectCombo.Items.Add(I18n.T("EffectDithering"));
+            _wpEffectCombo.Items.Add(I18n.T("EffectAscii"));
+            _wpEffectCombo.Items.Add(I18n.T("EffectHalftone"));
+            _wpEffectCombo.Items.Add(I18n.T("EffectScanlines"));
+            _wpEffectCombo.SelectedIndex = EffectKeyToIndex(_config.wallpaperEffect);
+            _wpEffectCombo.SelectionChanged += (s, e) =>
+            {
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperEffect = IndexToEffectKey(_wpEffectCombo.SelectedIndex);
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay(true);
+            };
+            _comboBoxes.Add(_wpEffectCombo);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperEffectLabel", _wpEffectCombo, true));
+
+            // Wallpaper Scaling Combo
+            _wpScalingCombo = new ComboBox { Width = 220, FontSize = 13.5 };
+            _wpScalingCombo.Items.Add(I18n.T("ScaleFill"));
+            _wpScalingCombo.Items.Add(I18n.T("ScaleFit"));
+            _wpScalingCombo.Items.Add(I18n.T("ScaleStretch"));
+            _wpScalingCombo.SelectedIndex = _config.wallpaperScaling == "fit" ? 1 : (_config.wallpaperScaling == "stretch" ? 2 : 0);
+            _wpScalingCombo.SelectionChanged += (s, e) =>
+            {
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperScaling = _wpScalingCombo.SelectedIndex == 1 ? "fit" : (_wpScalingCombo.SelectedIndex == 2 ? "stretch" : "fill");
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            };
+            _comboBoxes.Add(_wpScalingCombo);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperScalingLabel", _wpScalingCombo, true));
+
+            // Visibility Slider (0..100%)
+            var opPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _wpOpacitySlider = CreateModernSlider(0, 100, _config.wallpaperOpacity, 185);
+            _wpOpacityValText = new TextBlock { Text = _config.wallpaperOpacity + "%", FontSize = 13, FontWeight = FontWeights.SemiBold, Width = 44, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0) };
+            _appearanceMutedTexts.Add(_wpOpacityValText);
+            _wpOpacitySlider.ValueChanged += (s, e) =>
+            {
+                int val = (int)Math.Round(_wpOpacitySlider.Value);
+                _wpOpacityValText.Text = val + "%";
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperOpacity = val;
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            };
+            opPanel.Children.Add(_wpOpacitySlider);
+            opPanel.Children.Add(_wpOpacityValText);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperVisibilityLabel", opPanel, true));
+
+            // Visibility in Settings Slider (0..100%)
+            var setOpPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _wpSettingsOpacitySlider = CreateModernSlider(0, 100, _config.wallpaperSettingsOpacity, 185);
+            _wpSettingsOpacityValText = new TextBlock { Text = _config.wallpaperSettingsOpacity + "%", FontSize = 13, FontWeight = FontWeights.SemiBold, Width = 44, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0) };
+            _appearanceMutedTexts.Add(_wpSettingsOpacityValText);
+            _wpSettingsOpacitySlider.ValueChanged += (s, e) =>
+            {
+                int val = (int)Math.Round(_wpSettingsOpacitySlider.Value);
+                _wpSettingsOpacityValText.Text = val + "%";
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperSettingsOpacity = val;
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            };
+            setOpPanel.Children.Add(_wpSettingsOpacitySlider);
+            setOpPanel.Children.Add(_wpSettingsOpacityValText);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperSettingsVisibilityLabel", setOpPanel, true));
+
+            // Blur Slider (0..30px)
+            var blurPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _wpBlurSlider = CreateModernSlider(0, 30, _config.wallpaperBlur, 185);
+            _wpBlurValText = new TextBlock { Text = _config.wallpaperBlur + "px", FontSize = 13, FontWeight = FontWeights.SemiBold, Width = 44, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0) };
+            _appearanceMutedTexts.Add(_wpBlurValText);
+            _wpBlurSlider.ValueChanged += (s, e) =>
+            {
+                int val = (int)Math.Round(_wpBlurSlider.Value);
+                _wpBlurValText.Text = val + "px";
+                if (_suppressAppearanceEvents) return;
+                _config.wallpaperBlur = val;
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            };
+            blurPanel.Children.Add(_wpBlurSlider);
+            blurPanel.Children.Add(_wpBlurValText);
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperBlurLabel", blurPanel, true));
+
+            // Smooth Fade to Background Toggle
+            _wpFadeToggleChk = CreatePillToggleSwitch(_config.wallpaperSmoothFade, (on) =>
+            {
+                _config.wallpaperSmoothFade = on;
+                BackupEngine.SaveConfig(_config);
+                UpdateWallpaperDisplay();
+            });
+            wpStack.Children.Add(CreateAppearanceRow("WallpaperSmoothFadeLabel", _wpFadeToggleChk, false));
+
+            wpCard.Child = wpStack;
+            stack.Children.Add(wpCard);
+
+            return stack;
+        }
+
+        private Button CreateSegmentModeBtn(string icon, string locKey, string modeVal)
+        {
+            var btn = new Button
+            {
+                Tag = modeVal,
+                Height = 30,
+                Padding = new Thickness(11, 0, 11, 0),
+                BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand
+            };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            sp.Children.Add(new TextBlock { Text = icon, FontSize = 12, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+            var tb = new TextBlock { Text = I18n.T(locKey), FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(tb, locKey));
+            sp.Children.Add(tb);
+            btn.Content = sp;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var b = new FrameworkElementFactory(typeof(Border));
+            b.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
+            b.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            b.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            b.AppendChild(cp);
+            tpl.VisualTree = b;
+            btn.Template = tpl;
+
+            btn.Click += (s, e) =>
+            {
+                _config.themeMode = modeVal;
+                _config.theme = AppearanceHelper.ResolveIsLight(_config) ? "light" : "dark";
+                if (_config.themePreset != "Custom")
+                {
+                    if (_config.theme == "light" && _config.backgroundColor == "#0F1117")
+                    {
+                        _config.themePreset = "Clean Daylight";
+                        _config.accentColor = "#4F46E5";
+                        _config.backgroundColor = "#F1F5F9";
+                        _config.textColor = "#0F172A";
+                    }
+                    else if (_config.theme == "dark" && _config.backgroundColor == "#F1F5F9")
+                    {
+                        _config.themePreset = "ClearCore Midnight";
+                        _config.accentColor = "#818CF8";
+                        _config.backgroundColor = "#0F1117";
+                        _config.textColor = "#F1F5F9";
+                    }
+                }
+                BackupEngine.SaveConfig(_config);
+                SyncAppearanceControls();
+                ApplyTheme(_config.theme);
+            };
+            return btn;
+        }
+
+        private Button CreateColorSwatchButton(string initialHex, Action<string> onPicked)
+        {
+            var btn = new Button
+            {
+                Height = 32,
+                MinWidth = 104,
+                Padding = new Thickness(12, 0, 12, 0),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand,
+                Tag = initialHex
+            };
+            var tb = new TextBlock { Text = initialHex, FontSize = 12.5, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Consolas, Segoe UI") };
+            btn.Content = tb;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var b = new FrameworkElementFactory(typeof(Border));
+            b.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
+            b.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            b.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            b.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            b.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            b.AppendChild(cp);
+            tpl.VisualTree = b;
+            btn.Template = tpl;
+
+            btn.Click += (s, e) =>
+            {
+                using (var cd = new System.Windows.Forms.ColorDialog())
+                {
+                    Color cur = AppearanceHelper.ParseHexColor(btn.Tag as string, Colors.White);
+                    cd.Color = System.Drawing.Color.FromArgb(cur.R, cur.G, cur.B);
+                    cd.FullOpen = true;
+                    if (cd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                    {
+                        string hex = string.Format("#{0:X2}{1:X2}{2:X2}", cd.Color.R, cd.Color.G, cd.Color.B);
+                        btn.Tag = hex;
+                        tb.Text = hex;
+                        onPicked(hex);
+                    }
+                }
+            };
+            return btn;
+        }
+
+        private CheckBox CreatePillToggleSwitch(bool initialVal, Action<bool> onToggled)
+        {
+            var chk = new CheckBox
+            {
+                IsChecked = initialVal,
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null
+            };
+
+            var tpl = new ControlTemplate(typeof(CheckBox));
+            var track = new FrameworkElementFactory(typeof(Border));
+            track.Name = "SwitchTrack";
+            track.SetValue(Border.WidthProperty, 44.0);
+            track.SetValue(Border.HeightProperty, 24.0);
+            track.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
+            track.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("TrackBrush"));
+            track.SetValue(Border.PaddingProperty, new Thickness(3));
+
+            var thumb = new FrameworkElementFactory(typeof(Border));
+            thumb.Name = "SwitchThumb";
+            thumb.SetValue(Border.WidthProperty, 18.0);
+            thumb.SetValue(Border.HeightProperty, 18.0);
+            thumb.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
+            thumb.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("TextBrush"));
+            thumb.SetValue(Border.HorizontalAlignmentProperty, HorizontalAlignment.Left);
+            track.AppendChild(thumb);
+
+            var triggerOn = new Trigger { Property = CheckBox.IsCheckedProperty, Value = true };
+            triggerOn.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentBrush"), "SwitchTrack"));
+            triggerOn.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentOnTextBrush"), "SwitchThumb"));
+            triggerOn.Setters.Add(new Setter(Border.HorizontalAlignmentProperty, HorizontalAlignment.Right, "SwitchThumb"));
+            tpl.Triggers.Add(triggerOn);
+
+            tpl.VisualTree = track;
+            chk.Template = tpl;
+            chk.Click += (s, e) => onToggled(chk.IsChecked == true);
+            return chk;
+        }
+
+        private Slider CreateModernSlider(double min, double max, double val, double width)
+        {
+            var sl = new Slider
+            {
+                Minimum = min,
+                Maximum = max,
+                Value = val,
+                Width = width,
+                IsSnapToTickEnabled = true,
+                TickFrequency = 1,
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand
+            };
+
+            string sliderXaml = @"
+<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                 xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
+                 TargetType='{x:Type Slider}'>
+    <Grid VerticalAlignment='Center' Height='22'>
+        <Track x:Name='PART_Track'>
+            <Track.DecreaseRepeatButton>
+                <RepeatButton Command='Slider.DecreaseLarge' Focusable='False'>
+                    <RepeatButton.Template>
+                        <ControlTemplate TargetType='RepeatButton'>
+                            <Border Height='4' CornerRadius='2' Background='{DynamicResource AccentBrush}' VerticalAlignment='Center'/>
+                        </ControlTemplate>
+                    </RepeatButton.Template>
+                </RepeatButton>
+            </Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton>
+                <RepeatButton Command='Slider.IncreaseLarge' Focusable='False'>
+                    <RepeatButton.Template>
+                        <ControlTemplate TargetType='RepeatButton'>
+                            <Border Height='4' CornerRadius='2' Background='{DynamicResource TrackBrush}' VerticalAlignment='Center'/>
+                        </ControlTemplate>
+                    </RepeatButton.Template>
+                </RepeatButton>
+            </Track.IncreaseRepeatButton>
+            <Track.Thumb>
+                <Thumb>
+                    <Thumb.Template>
+                        <ControlTemplate TargetType='Thumb'>
+                            <Ellipse Width='16' Height='16' Fill='{DynamicResource TextBrush}' Stroke='{DynamicResource AccentBrush}' StrokeThickness='2'/>
+                        </ControlTemplate>
+                    </Thumb.Template>
+                </Thumb>
+            </Track.Thumb>
+        </Track>
+    </Grid>
+</ControlTemplate>";
+            try { sl.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(sliderXaml); } catch { }
+            return sl;
+        }
+
+        private Border CreateAppearanceRow(string locKey, UIElement control, bool bottomBorder)
+        {
+            var row = new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, bottomBorder ? 1 : 0),
+                Padding = new Thickness(0, 12, 0, 12)
+            };
+            if (bottomBorder) _appearanceRows.Add(row);
+            var dock = new DockPanel();
+            var lbl = CreateLabel(locKey);
+            lbl.FontWeight = FontWeights.SemiBold;
+            lbl.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(lbl, Dock.Left);
+            dock.Children.Add(lbl);
+
+            var rightWrap = new Grid { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            rightWrap.Children.Add(control);
+            dock.Children.Add(rightWrap);
+
+            row.Child = dock;
+            return row;
+        }
+
+        private Border CreateAppearanceRowWithBadge(string locKey, string badgeLocKey, UIElement control, bool bottomBorder)
+        {
+            var row = new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, bottomBorder ? 1 : 0),
+                Padding = new Thickness(0, 12, 0, 12)
+            };
+            if (bottomBorder) _appearanceRows.Add(row);
+            var dock = new DockPanel();
+            var leftStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var lbl = CreateLabel(locKey);
+            lbl.FontWeight = FontWeights.SemiBold;
+            lbl.VerticalAlignment = VerticalAlignment.Center;
+            leftStack.Children.Add(lbl);
+
+            var badge = CreateAccentTagBadge(badgeLocKey);
+            badge.Margin = new Thickness(8, 0, 0, 0);
+            leftStack.Children.Add(badge);
+
+            DockPanel.SetDock(leftStack, Dock.Left);
+            dock.Children.Add(leftStack);
+
+            var rightWrap = new Grid { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            rightWrap.Children.Add(control);
+            dock.Children.Add(rightWrap);
+
+            row.Child = dock;
+            return row;
+        }
+
+        private Border CreateAccentTagBadge(string locKey)
+        {
+            var b = new Border
+            {
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(8, 2, 8, 2),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            b.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+            var tb = new TextBlock
+            {
+                Text = I18n.T(locKey),
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold
+            };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "AccentLightBrush");
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(tb, locKey));
+            b.Child = tb;
+            return b;
+        }
+
+        private static int EffectKeyToIndex(string key)
+        {
+            if (key == "dithering") return 1;
+            if (key == "ascii") return 2;
+            if (key == "halftone") return 3;
+            if (key == "scanlines") return 4;
+            return 0;
+        }
+
+        private static string IndexToEffectKey(int idx)
+        {
+            if (idx == 1) return "dithering";
+            if (idx == 2) return "ascii";
+            if (idx == 3) return "halftone";
+            if (idx == 4) return "scanlines";
+            return "none";
+        }
+
+        private void SelectThemePresetInCombo()
+        {
+            if (_themePresetCombo == null) return;
+            var presets = AppearanceHelper.GetThemePresets();
+            int idx = presets.FindIndex(p => p.Name.Equals(_config.themePreset ?? "", StringComparison.OrdinalIgnoreCase));
+            _themePresetCombo.SelectedIndex = idx >= 0 ? idx : presets.Count;
+        }
+
+        private void SyncAppearanceControls()
+        {
+            _suppressAppearanceEvents = true;
+            try
+            {
+                SelectThemePresetInCombo();
+                UpdateSwatchAppearance(_accentSwatchBtn, _config.accentColor);
+                UpdateSwatchAppearance(_bgSwatchBtn, _config.backgroundColor);
+                UpdateSwatchAppearance(_textSwatchBtn, _config.textColor);
+                if (_contrastSlider != null) _contrastSlider.Value = _config.contrast;
+                if (_contrastValText != null) _contrastValText.Text = _config.contrast.ToString();
+                if (_glassToggleChk != null) _glassToggleChk.IsChecked = _config.glassTheme;
+                if (_animBgToggleChk != null) _animBgToggleChk.IsChecked = _config.enableBackgroundAnimation;
+                UpdateSwatchAppearance(_constellationSwatchBtn, _config.constellationColor ?? "#A78BFA");
+                if (_constellationSwatchBtn != null)
+                {
+                    _constellationSwatchBtn.IsEnabled = _config.enableBackgroundAnimation;
+                    _constellationSwatchBtn.Opacity = _config.enableBackgroundAnimation ? 1.0 : 0.4;
+                }
+            }
+            finally { _suppressAppearanceEvents = false; }
+        }
+
+        private static void UpdateSwatchAppearance(Button btn, string hex)
+        {
+            if (btn == null) return;
+            btn.Tag = hex;
+            var tb = btn.Content as TextBlock;
+            if (tb != null) tb.Text = hex;
+            Color c = AppearanceHelper.ParseHexColor(hex, Color.FromRgb(129, 140, 248));
+            double lum = (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) / 255.0;
+            btn.Background = new SolidColorBrush(c);
+            btn.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255));
+            btn.Foreground = lum > 0.6 ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
+        }
+
+        private void UpdateWallpaperButtonsText()
+        {
+            if (_btnChooseWallpaper != null)
+                _btnChooseWallpaper.Content = string.IsNullOrEmpty(_config.wallpaperPath) ? I18n.T("BtnChooseWallpaper") : I18n.T("BtnReplaceWallpaper");
+            if (_btnRemoveWallpaper != null)
+            {
+                _btnRemoveWallpaper.Content = I18n.T("BtnRemoveWallpaper");
+                _btnRemoveWallpaper.Visibility = string.IsNullOrEmpty(_config.wallpaperPath) ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
+        private void UpdateWallpaperDisplay(bool forceReloadBitmap = false)
+        {
+            string key = (_config.wallpaperPath ?? "") + "|" + (_config.wallpaperEffect ?? "none");
+            if (forceReloadBitmap || _loadedWallpaperKey != key)
+            {
+                _loadedWallpaperKey = key;
+                int mySeq = ++_wallpaperLoadSeq;
+                string wpPath = _config.wallpaperPath;
+                string wpEffect = _config.wallpaperEffect ?? "none";
+
+                if (string.IsNullOrWhiteSpace(wpPath) || !File.Exists(wpPath))
+                {
+                    _wallpaperBitmap = null;
+                    if (_wallpaperImage != null) _wallpaperImage.Source = null;
+                    if (_previewMainImg != null) _previewMainImg.Source = null;
+                    if (_previewSettingsImg != null) _previewSettingsImg.Source = null;
+                }
+                else
+                {
+                    Task.Run(() =>
+                    {
+                        var bmp = AppearanceHelper.BuildWallpaperSource(wpPath, wpEffect);
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (mySeq != _wallpaperLoadSeq) return;
+                            _wallpaperBitmap = bmp;
+                            if (_wallpaperImage != null) _wallpaperImage.Source = bmp;
+                            if (_previewMainImg != null) _previewMainImg.Source = bmp;
+                            if (_previewSettingsImg != null) _previewSettingsImg.Source = bmp;
+                        }));
+                    });
+                }
+            }
+
+            Stretch st = Stretch.UniformToFill;
+            if (_config.wallpaperScaling == "fit") st = Stretch.Uniform;
+            else if (_config.wallpaperScaling == "stretch") st = Stretch.Fill;
+
+            bool hasWp = !string.IsNullOrWhiteSpace(_config.wallpaperPath) && File.Exists(_config.wallpaperPath);
+            double mainOpacity = hasWp ? (_config.wallpaperOpacity / 100.0) : 0.0;
+            double settingsOpacity = hasWp ? (_config.wallpaperSettingsOpacity / 100.0) : 0.0;
+            bool inSettings = _activeTab == "OTHER";
+            double activeOpacity = inSettings
+                ? (_config.wallpaperShowOn == "main" ? 0.0 : settingsOpacity)
+                : mainOpacity;
+
+            if (_wallpaperImage != null)
+            {
+                _wallpaperImage.Stretch = st;
+                _wallpaperImage.Opacity = activeOpacity;
+            }
+            if (_wallpaperBlurEffect != null) _wallpaperBlurEffect.Radius = _config.wallpaperBlur;
+            if (_previewMainImg != null) { _previewMainImg.Stretch = st; _previewMainImg.Opacity = mainOpacity; }
+            if (_previewSettingsImg != null) { _previewSettingsImg.Stretch = st; _previewSettingsImg.Opacity = _config.wallpaperShowOn == "main" ? 0.0 : settingsOpacity; }
+            if (_previewMainBlur != null) _previewMainBlur.Radius = _config.wallpaperBlur * 0.45;
+            if (_previewSettingsBlur != null) _previewSettingsBlur.Radius = _config.wallpaperBlur * 0.45;
+
+            Color bgCol = AppearanceHelper.ParseHexColor(_config.backgroundColor, Color.FromRgb(15, 17, 23));
+            if (_wallpaperFadeRect != null)
+            {
+                if (_config.wallpaperSmoothFade && hasWp && activeOpacity > 0.01)
+                {
+                    var grad = new LinearGradientBrush(Color.FromArgb(0, bgCol.R, bgCol.G, bgCol.B), Color.FromArgb(245, bgCol.R, bgCol.G, bgCol.B), 90);
+                    _wallpaperFadeRect.Fill = grad;
+                    _wallpaperFadeRect.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _wallpaperFadeRect.Visibility = Visibility.Collapsed;
+                }
+            }
+            if (_previewMainFade != null && _previewSettingsFade != null)
+            {
+                var pGrad = new LinearGradientBrush(Color.FromArgb(0, bgCol.R, bgCol.G, bgCol.B), Color.FromArgb(235, bgCol.R, bgCol.G, bgCol.B), 90);
+                Visibility pVis = (_config.wallpaperSmoothFade && hasWp) ? Visibility.Visible : Visibility.Collapsed;
+                _previewMainFade.Fill = pGrad;
+                _previewMainFade.Visibility = pVis;
+                _previewSettingsFade.Fill = pGrad;
+                _previewSettingsFade.Visibility = pVis;
+            }
+        }
+
+        private static bool IsDescendantOf(DependencyObject node, DependencyObject ancestor)
+        {
+            while (node != null)
+            {
+                if (node == ancestor) return true;
+                node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node);
+            }
+            return false;
         }
 
         private void RefreshRootsList()
@@ -1497,7 +3049,7 @@ namespace SaveroApp
             if (_rootsStack == null) return;
             _rootsStack.Children.Clear();
 
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             foreach (var root in _config.roots)
             {
@@ -1510,9 +3062,9 @@ namespace SaveroApp
                 {
                     Text = root.path,
                     FontSize = 13,
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                    BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                    Background = p.ControlBgBrush,
+                    Foreground = p.TextBrush,
+                    BorderBrush = p.BorderBrush,
                     Padding = new Thickness(8, 5, 8, 5),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 10, 0)
@@ -1529,8 +3081,8 @@ namespace SaveroApp
 
                 var comboStore = new ComboBox
                 {
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                    Background = p.ControlBgBrush,
+                    Foreground = p.TextBrush,
                     FontSize = 12.5,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 10, 0)
@@ -1565,9 +3117,9 @@ namespace SaveroApp
                 var btnDelete = new Button
                 {
                     Content = "⛔",
-                    ToolTip = "Удалить этот путь",
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 226, 226)) : new SolidColorBrush(Color.FromRgb(69, 26, 26)),
-                    Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)),
+                    ToolTip = I18n.CurrentLanguage == "en" ? "Remove this path" : "Удалить этот путь",
+                    Background = p.DangerSoftBrush,
+                    Foreground = p.DangerBrush,
                     FontSize = 13,
                     Padding = new Thickness(10, 4, 10, 4),
                     BorderThickness = new Thickness(0),
@@ -1590,17 +3142,17 @@ namespace SaveroApp
         private void UpdateRcloneStatusUI()
         {
             if (_rcloneStatusBorder == null || _rcloneStatusText == null) return;
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             string rclPath = BackupEngine.FindRclonePath(_config);
             if (!string.IsNullOrEmpty(rclPath) && File.Exists(rclPath))
             {
                 string ver = BackupEngine.GetRcloneVersion(rclPath);
-                string verDisplay = !string.IsNullOrEmpty(ver) ? ver : "доступен";
+                string verDisplay = !string.IsNullOrEmpty(ver) ? ver : (I18n.CurrentLanguage == "en" ? "available" : "доступен");
                 _rcloneStatusText.Text = string.Format(I18n.T("RcloneFound"), verDisplay);
-                _rcloneStatusText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(21, 128, 61)) : new SolidColorBrush(Color.FromRgb(74, 222, 128));
-                _rcloneStatusBorder.Background = isLight ? new SolidColorBrush(Color.FromRgb(240, 253, 244)) : new SolidColorBrush(Color.FromRgb(20, 45, 30));
-                _rcloneStatusBorder.BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(187, 247, 208)) : new SolidColorBrush(Color.FromRgb(34, 197, 94));
+                _rcloneStatusText.Foreground = p.AccentLightBrush;
+                _rcloneStatusBorder.Background = p.AccentSoftBrush;
+                _rcloneStatusBorder.BorderBrush = p.AccentBorderBrush;
                 _rcloneStatusBorder.BorderThickness = new Thickness(1);
 
                 if (_btnSyncCloudNow != null) _btnSyncCloudNow.IsEnabled = true;
@@ -1619,7 +3171,7 @@ namespace SaveroApp
                     }
                     else
                     {
-                        _rcloneRemotesCombo.Items.Add("(нет настроенных remotes)");
+                        _rcloneRemotesCombo.Items.Add(I18n.CurrentLanguage == "en" ? "(no remotes configured)" : "(нет настроенных remotes)");
                         _rcloneRemotesCombo.SelectedIndex = 0;
                     }
                 }
@@ -1627,16 +3179,16 @@ namespace SaveroApp
             else
             {
                 _rcloneStatusText.Text = I18n.T("RcloneNotFound");
-                _rcloneStatusText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(185, 28, 28)) : new SolidColorBrush(Color.FromRgb(248, 113, 113));
-                _rcloneStatusBorder.Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 242, 242)) : new SolidColorBrush(Color.FromRgb(45, 20, 20));
-                _rcloneStatusBorder.BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(254, 202, 202)) : new SolidColorBrush(Color.FromRgb(239, 68, 68));
+                _rcloneStatusText.Foreground = p.DangerBrush;
+                _rcloneStatusBorder.Background = p.DangerSoftBrush;
+                _rcloneStatusBorder.BorderBrush = p.DangerBorderBrush;
                 _rcloneStatusBorder.BorderThickness = new Thickness(1);
 
                 if (_btnSyncCloudNow != null) _btnSyncCloudNow.IsEnabled = false;
                 if (_rcloneRemotesCombo != null)
                 {
                     _rcloneRemotesCombo.Items.Clear();
-                    _rcloneRemotesCombo.Items.Add("(rclone недоступен)");
+                    _rcloneRemotesCombo.Items.Add(I18n.CurrentLanguage == "en" ? "(rclone unavailable)" : "(rclone недоступен)");
                     _rcloneRemotesCombo.SelectedIndex = 0;
                 }
             }
@@ -1648,7 +3200,7 @@ namespace SaveroApp
             _exclusionPathsStack.Children.Clear();
             _exclusionRegistryStack.Children.Clear();
 
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             // 1. Paths exclusions
             if (_config.exclusionPaths == null || _config.exclusionPaths.Count == 0)
@@ -1657,7 +3209,7 @@ namespace SaveroApp
                 {
                     Text = I18n.T("NoExclusions"),
                     FontSize = 14,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(160, 174, 192)),
+                    Foreground = p.MutedTextBrush,
                     Margin = new Thickness(4, 4, 0, 8)
                 });
             }
@@ -1671,8 +3223,8 @@ namespace SaveroApp
 
                     var pBorder = new Border
                     {
-                        Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                        BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                        Background = p.ControlBgBrush,
+                        BorderBrush = p.BorderBrush,
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(10, 6, 10, 6),
@@ -1682,7 +3234,7 @@ namespace SaveroApp
                     {
                         Text = "📁  " + path,
                         FontSize = 13.5,
-                        Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                        Foreground = p.TextBrush,
                         TextTrimming = TextTrimming.CharacterEllipsis
                     };
                     pBorder.Child = pText;
@@ -1692,9 +3244,9 @@ namespace SaveroApp
                     var btnDel = new Button
                     {
                         Content = "⛔",
-                        ToolTip = "Удалить исключение",
-                        Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 226, 226)) : new SolidColorBrush(Color.FromRgb(69, 26, 26)),
-                        Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)),
+                        ToolTip = I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение",
+                        Background = p.DangerSoftBrush,
+                        Foreground = p.DangerBrush,
                         FontSize = 13.5,
                         Padding = new Thickness(10, 4, 10, 4),
                         BorderThickness = new Thickness(0),
@@ -1722,7 +3274,7 @@ namespace SaveroApp
                 {
                     Text = I18n.T("NoExclusions"),
                     FontSize = 14,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(160, 174, 192)),
+                    Foreground = p.MutedTextBrush,
                     Margin = new Thickness(4, 4, 0, 8)
                 });
             }
@@ -1736,8 +3288,8 @@ namespace SaveroApp
 
                     var rBorder = new Border
                     {
-                        Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                        BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                        Background = p.ControlBgBrush,
+                        BorderBrush = p.BorderBrush,
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(4),
                         Padding = new Thickness(10, 6, 10, 6),
@@ -1747,7 +3299,7 @@ namespace SaveroApp
                     {
                         Text = "🔑  " + reg,
                         FontSize = 13.5,
-                        Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                        Foreground = p.TextBrush,
                         TextTrimming = TextTrimming.CharacterEllipsis
                     };
                     rBorder.Child = rText;
@@ -1757,9 +3309,9 @@ namespace SaveroApp
                     var btnDel = new Button
                     {
                         Content = "⛔",
-                        ToolTip = "Удалить исключение",
-                        Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 226, 226)) : new SolidColorBrush(Color.FromRgb(69, 26, 26)),
-                        Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)),
+                        ToolTip = I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение",
+                        Background = p.DangerSoftBrush,
+                        Foreground = p.DangerBrush,
                         FontSize = 13.5,
                         Padding = new Thickness(10, 4, 10, 4),
                         BorderThickness = new Thickness(0),
@@ -1786,7 +3338,7 @@ namespace SaveroApp
             if (_redirectsStack == null) return;
             _redirectsStack.Children.Clear();
 
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             if (_config.redirects == null || _config.redirects.Count == 0)
             {
@@ -1794,7 +3346,7 @@ namespace SaveroApp
                 {
                     Text = I18n.T("NoRedirects"),
                     FontSize = 14,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(160, 174, 192)),
+                    Foreground = p.MutedTextBrush,
                     Margin = new Thickness(4, 4, 0, 8)
                 });
                 return;
@@ -1810,8 +3362,8 @@ namespace SaveroApp
 
                 var srcBorder = new Border
                 {
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                    BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                    Background = p.ControlBgBrush,
+                    BorderBrush = p.BorderBrush,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(10, 6, 10, 6)
@@ -1820,7 +3372,7 @@ namespace SaveroApp
                 {
                     Text = I18n.T("RedirectSource") + " " + rule.source,
                     FontSize = 12.5,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                    Foreground = p.TextBrush,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
                 Grid.SetColumn(srcBorder, 0);
@@ -1831,7 +3383,7 @@ namespace SaveroApp
                     Text = "➔",
                     FontSize = 16,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(129, 140, 248)),
+                    Foreground = p.AccentLightBrush,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(10, 0, 10, 0)
                 };
@@ -1840,8 +3392,8 @@ namespace SaveroApp
 
                 var dstBorder = new Border
                 {
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                    BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                    Background = p.ControlBgBrush,
+                    BorderBrush = p.BorderBrush,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(10, 6, 10, 6),
@@ -1851,7 +3403,7 @@ namespace SaveroApp
                 {
                     Text = I18n.T("RedirectTarget") + " " + rule.target,
                     FontSize = 12.5,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                    Foreground = p.TextBrush,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
                 Grid.SetColumn(dstBorder, 2);
@@ -1860,9 +3412,9 @@ namespace SaveroApp
                 var btnDel = new Button
                 {
                     Content = "⛔",
-                    ToolTip = "Удалить правило",
-                    Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 226, 226)) : new SolidColorBrush(Color.FromRgb(69, 26, 26)),
-                    Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)),
+                    ToolTip = I18n.CurrentLanguage == "en" ? "Remove rule" : "Удалить правило",
+                    Background = p.DangerSoftBrush,
+                    Foreground = p.DangerBrush,
                     FontSize = 13,
                     Padding = new Thickness(10, 4, 10, 4),
                     BorderThickness = new Thickness(0),
@@ -1936,14 +3488,68 @@ namespace SaveroApp
             _btnFilterAll.Content = I18n.T("FilterAll");
             _btnFilterGames.Content = I18n.T("FilterGames");
             _btnFilterApps.Content = I18n.T("FilterApps");
+            bool isEn = I18n.CurrentLanguage == "en";
+            if (_btnFilterAll != null) _btnFilterAll.ToolTip = isEn ? "Show all tracked games and programs" : "Показать все отслеживаемые игры и программы";
+            if (_btnFilterGames != null) _btnFilterGames.ToolTip = isEn ? "Show games only" : "Показать только игры";
+            if (_btnFilterApps != null) _btnFilterApps.ToolTip = isEn ? "Show programs only" : "Показать только программы";
+            if (_btnWinMin != null) _btnWinMin.ToolTip = isEn ? "Minimize" : "Свернуть";
+            if (_btnWinMax != null) _btnWinMax.ToolTip = isEn ? "Maximize / Restore" : "Развернуть / Восстановить";
+            if (_btnWinClose != null) _btnWinClose.ToolTip = isEn ? "Close" : "Закрыть";
+            if (_constellationSwatchBtn != null) _constellationSwatchBtn.ToolTip = isEn ? "Constellation color" : "Цвет созвездий";
+            if (_btnWinUpdate != null && _pendingUpdate != null)
+                _btnWinUpdate.ToolTip = isEn
+                    ? string.Format("Update available: ClearCore v{0} — click to download & install", _pendingUpdate.LatestVersion)
+                    : string.Format("Доступно обновление ClearCore v{0} — нажмите, чтобы скачать и установить", _pendingUpdate.LatestVersion);
 
             _formatCombo.Items[0] = I18n.T("FormatSimple");
             _formatCombo.Items[1] = I18n.T("FormatZip");
             _formatCombo.Items[2] = I18n.T("FormatBoth");
 
+            if (_settingsRightTitle != null)
+                _settingsRightTitle.Text = I18n.T(_activeSettingsSection == "APPEARANCE" ? "SettingsTabAppearance" : "SettingsTabGeneral");
+            if (_settingsRightSubtitle != null)
+                _settingsRightSubtitle.Text = I18n.T(_activeSettingsSection == "APPEARANCE" ? "AppearanceSubtitle" : "GeneralSubtitle");
+            if (_themePresetCombo != null && _themePresetCombo.Items.Count > AppearanceHelper.GetThemePresets().Count)
+                _themePresetCombo.Items[_themePresetCombo.Items.Count - 1] = I18n.T("ThemeCustom");
+            if (_wpShowOnCombo != null && _wpShowOnCombo.Items.Count == 2)
+            {
+                int idx = _wpShowOnCombo.SelectedIndex;
+                _suppressAppearanceEvents = true;
+                _wpShowOnCombo.Items[0] = I18n.T("ShowOnAll");
+                _wpShowOnCombo.Items[1] = I18n.T("ShowOnMain");
+                _wpShowOnCombo.SelectedIndex = idx;
+                _suppressAppearanceEvents = false;
+            }
+            if (_wpEffectCombo != null && _wpEffectCombo.Items.Count == 5)
+            {
+                int idx = _wpEffectCombo.SelectedIndex;
+                _suppressAppearanceEvents = true;
+                _wpEffectCombo.Items[0] = I18n.T("EffectNone");
+                _wpEffectCombo.Items[1] = I18n.T("EffectDithering");
+                _wpEffectCombo.Items[2] = I18n.T("EffectAscii");
+                _wpEffectCombo.Items[3] = I18n.T("EffectHalftone");
+                _wpEffectCombo.Items[4] = I18n.T("EffectScanlines");
+                _wpEffectCombo.SelectedIndex = idx;
+                _suppressAppearanceEvents = false;
+            }
+            if (_wpScalingCombo != null && _wpScalingCombo.Items.Count == 3)
+            {
+                int idx = _wpScalingCombo.SelectedIndex;
+                _suppressAppearanceEvents = true;
+                _wpScalingCombo.Items[0] = I18n.T("ScaleFill");
+                _wpScalingCombo.Items[1] = I18n.T("ScaleFit");
+                _wpScalingCombo.Items[2] = I18n.T("ScaleStretch");
+                _wpScalingCombo.SelectedIndex = idx;
+                _suppressAppearanceEvents = false;
+            }
+            UpdateWallpaperButtonsText();
+
             if (_manifestCheckedText != null) _manifestCheckedText.Text = I18n.T("ManifestChecked") + " " + _config.manifestLastChecked;
             if (_manifestUpdatedText != null) _manifestUpdatedText.Text = I18n.T("ManifestUpdated") + " " + _config.manifestLastUpdated;
 
+            RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
             RefreshCards();
         }
 
@@ -1973,7 +3579,7 @@ namespace SaveroApp
         {
         }
 
-        private static UIElement BuildInfoIconVisual(bool isLight, bool isHovered)
+        private static UIElement BuildInfoIconVisual(WindowHelper.ThemePalette pal, bool isHovered)
         {
             var viewbox = new Viewbox
             {
@@ -1984,24 +3590,10 @@ namespace SaveroApp
                 VerticalAlignment = VerticalAlignment.Center
             };
 
-            Brush brush;
-            if (isLight)
-            {
-                brush = isHovered 
-                    ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) 
-                    : new SolidColorBrush(Color.FromRgb(100, 116, 139));
-            }
-            else
-            {
-                brush = isHovered 
-                    ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) 
-                    : new SolidColorBrush(Color.FromRgb(148, 163, 184));
-            }
-
             var path = new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse("M11 17h2v-6h-2v6zm1-15C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zM11 9h2V7h-2v2z"),
-                Fill = brush
+                Fill = isHovered ? pal.AccentLightBrush : pal.MutedTextBrush
             };
             viewbox.Child = path;
             return viewbox;
@@ -2009,19 +3601,9 @@ namespace SaveroApp
 
         private void UpdateInfoButtonAppearance(Button btn, bool isLight, bool isHovered)
         {
-            if (isLight)
-            {
-                btn.Background = isHovered 
-                    ? new SolidColorBrush(Color.FromArgb(35, 99, 102, 241)) 
-                    : Brushes.Transparent;
-            }
-            else
-            {
-                btn.Background = isHovered 
-                    ? new SolidColorBrush(Color.FromArgb(45, 129, 140, 248)) 
-                    : Brushes.Transparent;
-            }
-            btn.Content = BuildInfoIconVisual(isLight, isHovered);
+            var pal = WindowHelper.BuildThemePalette(_config);
+            btn.Background = isHovered ? pal.AccentSoftBrush : Brushes.Transparent;
+            btn.Content = BuildInfoIconVisual(pal, isHovered);
         }
 
         private Button CreateInfoIconButton(string infoTitleLocKey, string infoDescLocKey)
@@ -2084,11 +3666,9 @@ namespace SaveroApp
                 Text = I18n.T(titleLocKey),
                 FontSize = 17,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight 
-                    ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) 
-                    : new SolidColorBrush(Color.FromRgb(241, 245, 249)),
                 VerticalAlignment = VerticalAlignment.Center
             };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             _locTextBlocks.Add(new Tuple<TextBlock, string>(tb, titleLocKey));
             _sectionHeaderTexts.Add(tb);
             panel.Children.Add(tb);
@@ -2103,15 +3683,14 @@ namespace SaveroApp
 
         private TextBlock CreateLabel(string locKey)
         {
-            bool isLight = _config.theme == "light";
             var tb = new TextBlock
             {
                 Text = I18n.T(locKey),
                 FontSize = 14.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(226, 232, 240)),
                 VerticalAlignment = VerticalAlignment.Center
             };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             _locTextBlocks.Add(new Tuple<TextBlock, string>(tb, locKey));
             _labels.Add(tb);
             return tb;
@@ -2119,23 +3698,21 @@ namespace SaveroApp
 
         private Border CreateSettingsBox()
         {
-            bool isLight = _config.theme == "light";
             var box = new Border
             {
-                Background = isLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 27, 38)),
-                BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 14, 18, 14),
                 Margin = new Thickness(0, 0, 0, 10)
             };
+            box.SetResourceReference(Border.BackgroundProperty, "SurfaceBgBrush");
+            box.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
             _settingsBoxes.Add(box);
             return box;
         }
 
         private CheckBox CreateCheckBox(string locKey, bool isChecked, string tooltipLocKey = null)
         {
-            bool isLight = _config.theme == "light";
             string tipKey = string.IsNullOrEmpty(tooltipLocKey) ? (locKey + "Desc") : tooltipLocKey;
             var chk = new CheckBox
             {
@@ -2143,10 +3720,10 @@ namespace SaveroApp
                 ToolTip = I18n.T(tipKey),
                 IsChecked = isChecked,
                 FontSize = 14,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : new SolidColorBrush(Color.FromRgb(241, 245, 249)),
                 Cursor = Cursors.Hand,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
+            chk.SetResourceReference(CheckBox.ForegroundProperty, "TextBrush");
             _locCheckBoxes.Add(new Tuple<CheckBox, string, string>(chk, locKey, tipKey));
             _checkBoxes.Add(chk);
             return chk;
@@ -2154,18 +3731,17 @@ namespace SaveroApp
 
         private CheckBox CreateMiniCheckBox(string label, bool isChecked, string tooltipLocKey, Action<bool> onChange)
         {
-            bool isLight = _config.theme == "light";
             var chk = new CheckBox
             {
                 Content = label,
                 ToolTip = I18n.T(tooltipLocKey),
                 IsChecked = isChecked,
                 FontSize = 13.5,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(226, 232, 240)),
                 Margin = new Thickness(0, 0, 18, 0),
                 Cursor = Cursors.Hand,
                 VerticalContentAlignment = VerticalAlignment.Center
             };
+            chk.SetResourceReference(CheckBox.ForegroundProperty, "TextBrush");
             chk.Click += (s, e) =>
             {
                 onChange(chk.IsChecked == true);
@@ -2179,29 +3755,24 @@ namespace SaveroApp
 
         private Button CreateStepperButton(string text, Action onClick)
         {
-            bool isLight = _config.theme == "light";
-            Color defaultBg = isLight ? Color.FromRgb(241, 245, 249) : Color.FromRgb(35, 41, 58);
-            Color defaultBorder = isLight ? Color.FromRgb(203, 213, 225) : Color.FromRgb(58, 66, 92);
-            Color hoverBg = isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(48, 56, 80);
-
             var btn = new Button
             {
                 Content = text,
                 Width = 32,
                 Height = 32,
-                Background = new SolidColorBrush(defaultBg),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(defaultBorder),
                 BorderThickness = new Thickness(1),
                 FontSize = 15,
                 FontWeight = FontWeights.Bold,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Margin = new Thickness(8, 0, 0, 0)
             };
+            btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "TextBrush");
+            btn.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
 
             var template = new ControlTemplate(typeof(Button));
             var borderFactory = new FrameworkElementFactory(typeof(Border));
-            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
             borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
             borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
             borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
@@ -2214,8 +3785,8 @@ namespace SaveroApp
             template.VisualTree = borderFactory;
             btn.Template = template;
 
-            btn.MouseEnter += (s, e) => { btn.Background = new SolidColorBrush(hoverBg); };
-            btn.MouseLeave += (s, e) => { btn.Background = new SolidColorBrush(defaultBg); };
+            btn.MouseEnter += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush"); };
+            btn.MouseLeave += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush"); };
 
             btn.Click += (s, e) => onClick();
             return btn;
@@ -2223,47 +3794,55 @@ namespace SaveroApp
 
         private Button CreateMiniButton(string text, Color bg)
         {
-            bool isLight = _config.theme == "light";
-            Color defaultBg = isLight ? Color.FromRgb(241, 245, 249) : Color.FromRgb(35, 41, 58);
-            Color defaultBorder = isLight ? Color.FromRgb(203, 213, 225) : Color.FromRgb(58, 66, 92);
-            return new Button
+            var btn = new Button
             {
                 Content = text,
-                Background = new SolidColorBrush(defaultBg),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(defaultBorder),
                 BorderThickness = new Thickness(1),
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(12, 5, 12, 5),
+                Padding = new Thickness(16, 8, 16, 8),
                 Margin = new Thickness(8, 0, 0, 0),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "TextBrush");
+            btn.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
+            var tpl = new ControlTemplate(typeof(Button));
+            var bf = new FrameworkElementFactory(typeof(Border));
+            bf.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
+            bf.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            bf.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            bf.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            bf.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            bf.AppendChild(cp);
+            tpl.VisualTree = bf;
+            btn.Template = tpl;
+            btn.MouseEnter += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush"); };
+            btn.MouseLeave += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush"); };
+            return btn;
         }
 
         private Button CreateStyledButton(string text, Color bg, Brush fg, double fontSize, bool isBold)
         {
-            bool isLight = _config.theme == "light";
-            Color defaultBg = isLight ? Color.FromRgb(241, 245, 249) : Color.FromRgb(35, 41, 58);
-            Color defaultBorder = isLight ? Color.FromRgb(203, 213, 225) : Color.FromRgb(58, 66, 92);
-            Color hoverBg = isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(48, 56, 80);
-
             var btn = new Button
             {
                 Content = text,
-                Background = new SolidColorBrush(defaultBg),
-                Foreground = fg ?? (isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White),
-                BorderBrush = new SolidColorBrush(defaultBorder),
                 BorderThickness = new Thickness(1),
                 FontSize = fontSize > 0 ? fontSize : 14.5,
                 FontWeight = isBold ? FontWeights.Bold : FontWeights.SemiBold,
                 Padding = new Thickness(22, 11, 22, 11),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "TextBrush");
+            btn.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
 
             var template = new ControlTemplate(typeof(Button));
             var borderFactory = new FrameworkElementFactory(typeof(Border));
-            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(18));
             borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
             borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
             borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
@@ -2277,39 +3856,39 @@ namespace SaveroApp
             template.VisualTree = borderFactory;
             btn.Template = template;
 
-            btn.MouseEnter += (s, e) => { btn.Background = new SolidColorBrush(hoverBg); };
-            btn.MouseLeave += (s, e) => { btn.Background = new SolidColorBrush(defaultBg); };
+            btn.MouseEnter += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush"); };
+            btn.MouseLeave += (s, e) => { btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush"); };
 
             return btn;
         }
 
         private Button CreateFilterPill(string locKey, string filterKey)
         {
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
             bool isSelected = _currentFilter == filterKey;
-            Brush activeBg = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(49, 58, 86));
-            Brush inactiveBg = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(26, 30, 44));
-            Brush inactiveFg = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(148, 163, 184));
 
             var btn = new Button
             {
                 Content = I18n.T(locKey),
                 Tag = filterKey,
-                Background = isSelected ? activeBg : inactiveBg,
-                Foreground = isSelected ? Brushes.White : inactiveFg,
-                BorderBrush = isSelected ? new SolidColorBrush(Color.FromRgb(75, 88, 122)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
+                Background = isSelected ? p.AccentBrush : p.SurfaceBgBrush,
+                Foreground = isSelected ? p.AccentOnTextBrush : p.MutedTextBrush,
+                BorderBrush = isSelected ? p.AccentBorderBrush : p.BorderBrush,
                 BorderThickness = new Thickness(1),
-                FontSize = 14,
+                Height = 64,
+                FontSize = 15.5,
                 FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(22, 11, 22, 11),
-                Margin = new Thickness(6, 0, 0, 0),
+                Padding = new Thickness(28, 0, 28, 0),
+                Margin = new Thickness(8, 0, 0, 0),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
 
             var template = new ControlTemplate(typeof(Button));
             var borderFactory = new FrameworkElementFactory(typeof(Border));
-            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(22));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(32));
             borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
             borderFactory.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
 
             var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
@@ -2323,6 +3902,9 @@ namespace SaveroApp
             btn.Click += (s, e) =>
             {
                 _currentFilter = filterKey;
+                RefreshRootsList();
+                RefreshExclusionsList();
+                RefreshRedirectsList();
                 RefreshCards();
                 UpdateFilterButtonsTheme();
             };
@@ -2330,68 +3912,74 @@ namespace SaveroApp
             return btn;
         }
 
+        private Brush GetCardSurfaceBrush(bool isLight, bool forModal = false)
+        {
+            var p = WindowHelper.BuildThemePalette(_config);
+            return forModal ? p.ModalBgBrush : p.SurfaceBgBrush;
+        }
+
+        private Brush GetCardBorderBrush(bool isLight)
+        {
+            return WindowHelper.BuildThemePalette(_config).BorderBrush;
+        }
+
         private void UpdateNavPillsTheme()
         {
-            if (_tabBtnBackup == null || _tabBtnOther == null) return;
-            bool isLight = _config.theme == "light";
-            Brush inactiveBg = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(26, 30, 44));
-            Brush inactiveFg = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(156, 163, 175));
-            Brush activeBg = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(49, 58, 86));
+            if (_tabBtnOther == null) return;
+            var p = WindowHelper.BuildThemePalette(_config);
 
-            _tabBtnBackup.Background = _activeTab == "BACKUP" ? activeBg : inactiveBg;
-            _tabBtnBackup.Foreground = _activeTab == "BACKUP" ? Brushes.White : inactiveFg;
+            _tabBtnOther.Background = _activeTab == "OTHER" ? p.AccentBrush : p.SurfaceBgBrush;
+            _tabBtnOther.BorderBrush = _activeTab == "OTHER" ? p.AccentBorderBrush : p.BorderBrush;
+            _tabBtnOther.Foreground = _activeTab == "OTHER" ? p.AccentOnTextBrush : p.MutedTextBrush;
 
-            _tabBtnOther.Background = _activeTab == "OTHER"
-                ? new SolidColorBrush(Color.FromRgb(99, 102, 241))
-                : (isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(30, 35, 52)));
-            _tabBtnOther.BorderBrush = _activeTab == "OTHER"
-                ? new SolidColorBrush(Color.FromRgb(129, 140, 248))
-                : (isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(55, 65, 90)));
-            _tabBtnOther.Foreground = _activeTab == "OTHER" ? Brushes.White : inactiveFg;
-
-            if (_btnBackupNow != null) { _btnBackupNow.Background = inactiveBg; _btnBackupNow.Foreground = inactiveFg; }
-            if (_btnOpenStorage != null) { _btnOpenStorage.Background = inactiveBg; _btnOpenStorage.Foreground = inactiveFg; }
-            if (_tabBtnRestore != null) { _tabBtnRestore.Background = inactiveBg; _tabBtnRestore.Foreground = inactiveFg; }
-            if (_tabBtnAddProgram != null) { _tabBtnAddProgram.Background = inactiveBg; _tabBtnAddProgram.Foreground = inactiveFg; }
-            if (_tabBtnScanner != null) { _tabBtnScanner.Background = inactiveBg; _tabBtnScanner.Foreground = inactiveFg; }
+            foreach (var btn in new[] { _btnBackupNow, _btnOpenStorage, _tabBtnRestore, _tabBtnScanner, _tabBtnAddProgram })
+            {
+                if (btn == null) continue;
+                btn.Background = p.SurfaceBgBrush;
+                btn.BorderBrush = p.BorderBrush;
+                btn.Foreground = p.MutedTextBrush;
+            }
         }
 
         private void UpdateFilterButtonsTheme()
         {
             if (_btnFilterAll == null || _btnFilterGames == null || _btnFilterApps == null) return;
-            bool isLight = _config.theme == "light";
-            Brush activeBg = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(49, 58, 86));
-            Brush inactiveBg = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(26, 30, 44));
-            Brush inactiveFg = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(148, 163, 184));
+            var p = WindowHelper.BuildThemePalette(_config);
 
-            _btnFilterAll.Background = _currentFilter == "ALL" ? activeBg : inactiveBg;
-            _btnFilterAll.Foreground = _currentFilter == "ALL" ? Brushes.White : inactiveFg;
-
-            _btnFilterGames.Background = _currentFilter == "Game" ? activeBg : inactiveBg;
-            _btnFilterGames.Foreground = _currentFilter == "Game" ? Brushes.White : inactiveFg;
-
-            _btnFilterApps.Background = _currentFilter == "App" ? activeBg : inactiveBg;
-            _btnFilterApps.Foreground = _currentFilter == "App" ? Brushes.White : inactiveFg;
+            Action<Button, bool> stylePill = (b, selected) =>
+            {
+                b.Background = selected ? p.AccentBrush : p.SurfaceBgBrush;
+                b.BorderBrush = selected ? p.AccentBorderBrush : p.BorderBrush;
+                b.Foreground = selected ? p.AccentOnTextBrush : p.MutedTextBrush;
+            };
+            stylePill(_btnFilterAll, _currentFilter == "ALL");
+            stylePill(_btnFilterGames, _currentFilter == "Game");
+            stylePill(_btnFilterApps, _currentFilter == "App");
         }
 
         private void ApplyTheme(string theme)
         {
-            bool isLight = theme == "light";
+            var p = WindowHelper.ApplyWindowTheme(this, _config);
+            bool isLight = p.IsLight;
+            _config.theme = isLight ? "light" : "dark";
 
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
-
-            Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(15, 17, 23));
-            Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
+            foreach (var cb in new[] { _btnWinMin, _btnWinMax, _btnWinClose })
+            {
+                if (cb == null) continue;
+                cb.Foreground = p.MutedTextBrush;
+                var path = cb.Content as System.Windows.Shapes.Path;
+                if (path != null) path.Stroke = p.MutedTextBrush;
+            }
 
             if (_bgCanvas != null)
             {
                 _bgCanvas.SetTheme(isLight);
+                _bgCanvas.SetAccentColor(AppearanceHelper.ParseHexColor(_config.constellationColor, Color.FromRgb(167, 139, 250)));
             }
 
             if (_headerBorder != null)
             {
-                _headerBorder.Background = isLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 27, 38));
-                _headerBorder.BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(45, 50, 70));
+                _headerBorder.Background = Brushes.Transparent;
             }
             if (_appLogoIcon != null)
             {
@@ -2399,104 +3987,105 @@ namespace SaveroApp
             }
             if (_appTitleText != null)
             {
-                var tg = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
-                if (isLight)
-                {
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(37, 99, 235), 0.0));   // Blue-600
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(109, 40, 217), 0.5));   // Violet-700
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(124, 58, 237), 1.0));   // Violet-600
-                }
-                else
-                {
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(96, 165, 250), 0.0));   // Sky Blue
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(167, 139, 250), 0.5));  // Violet
-                    tg.GradientStops.Add(new GradientStop(Color.FromRgb(139, 92, 246), 1.0));   // Purple
-                }
-                tg.Freeze();
-                _appTitleText.Foreground = tg;
+                _appTitleText.Foreground = p.AccentBrush;
             }
-            if (_appSubtitleText != null)
-            {
-                _appSubtitleText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(156, 163, 175));
-            }
-            if (_lastBackupText != null)
-            {
-                _lastBackupText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(209, 213, 219));
-            }
-            if (_itemsCountText != null)
-            {
-                _itemsCountText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(156, 163, 175));
-            }
-            if (_trackedHeader != null)
-            {
-                _trackedHeader.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : new SolidColorBrush(Color.FromRgb(226, 232, 240));
-            }
+            if (_appSubtitleText != null) _appSubtitleText.Foreground = p.MutedTextBrush;
+            if (_lastBackupText != null) _lastBackupText.Foreground = p.SubtleTextBrush;
+            if (_itemsCountText != null) _itemsCountText.Foreground = p.MutedTextBrush;
+            if (_trackedHeader != null) _trackedHeader.Foreground = p.TextBrush;
 
             UpdateNavPillsTheme();
             UpdateFilterButtonsTheme();
 
+            if (_settingsModalCard != null)
+            {
+                _settingsModalCard.Background = p.ModalBgBrush;
+                _settingsModalCard.BorderBrush = p.BorderBrush;
+            }
+            if (_settingsSidebarBorder != null)
+            {
+                _settingsSidebarBorder.Background = p.SidebarBgBrush;
+                _settingsSidebarBorder.BorderBrush = p.BorderBrush;
+            }
+            UpdateSettingsSidebarTheme();
+
+            foreach (var row in _appearanceRows) row.BorderBrush = p.BorderBrush;
+            foreach (var badge in _appearanceBadges)
+            {
+                badge.Background = p.ControlBgBrush;
+                badge.BorderBrush = p.BorderBrush;
+            }
+            foreach (var mt in _appearanceMutedTexts) mt.Foreground = p.MutedTextBrush;
+
+            string curMode = string.IsNullOrEmpty(_config.themeMode) ? _config.theme : _config.themeMode;
+            foreach (var mBtn in new[] { _modeLightBtn, _modeDarkBtn, _modeSystemBtn })
+            {
+                if (mBtn == null) continue;
+                bool active = (mBtn.Tag as string) == curMode;
+                mBtn.Background = active ? p.AccentSoftBrush : Brushes.Transparent;
+                mBtn.Foreground = active ? p.TextBrush : p.MutedTextBrush;
+            }
+
+            if (_previewMainCard != null)
+            {
+                _previewMainCard.Background = p.WindowBgBrush;
+                _previewMainCard.BorderBrush = p.BorderBrush;
+            }
+            if (_previewSettingsCard != null)
+            {
+                _previewSettingsCard.Background = p.WindowBgBrush;
+                _previewSettingsCard.BorderBrush = p.BorderBrush;
+            }
+            if (_previewMainPill != null)
+            {
+                _previewMainPill.Background = p.SurfaceBgBrush;
+                _previewMainPill.BorderBrush = p.BorderBrush;
+            }
+            if (_previewMainText != null) _previewMainText.Foreground = p.TextBrush;
+            if (_previewSettingsText != null) _previewSettingsText.Foreground = p.TextBrush;
+
             foreach (var box in _settingsBoxes)
             {
-                box.Background = isLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 27, 38));
-                box.BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(45, 50, 70));
+                box.Background = p.SurfaceBgBrush;
+                box.BorderBrush = p.BorderBrush;
             }
 
-            foreach (var tb in _sectionHeaderTexts)
-            {
-                tb.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : new SolidColorBrush(Color.FromRgb(241, 245, 249));
-            }
-
-            foreach (var btn in _infoButtons)
-            {
-                UpdateInfoButtonAppearance(btn, isLight, false);
-            }
-
-            foreach (var lbl in _labels)
-            {
-                lbl.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(209, 213, 219));
-            }
-
-            foreach (var chk in _checkBoxes)
-            {
-                chk.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : new SolidColorBrush(Color.FromRgb(229, 231, 235));
-            }
+            foreach (var tb in _sectionHeaderTexts) tb.Foreground = p.TextBrush;
+            foreach (var btn in _infoButtons) UpdateInfoButtonAppearance(btn, isLight, false);
+            foreach (var lbl in _labels) lbl.Foreground = p.TextBrush;
+            foreach (var chk in _checkBoxes) chk.Foreground = p.TextBrush;
 
             foreach (var tb in _textBoxes)
             {
-                tb.Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44));
-                tb.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-                tb.BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95));
+                tb.Background = p.ControlBgBrush;
+                tb.Foreground = p.TextBrush;
+                tb.BorderBrush = p.BorderBrush;
             }
 
             foreach (var cb in _comboBoxes)
             {
-                cb.Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(22, 31, 46));
-                cb.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
+                cb.Background = p.ControlBgBrush;
+                cb.Foreground = p.TextBrush;
             }
 
-            WindowHelper.ApplyControlStyles(this, !isLight);
-
-            if (_retentionFullText != null)
-                _retentionFullText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-            if (_retentionDiffText != null)
-                _retentionDiffText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-
-            if (_manifestCheckedText != null)
-                _manifestCheckedText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(156, 163, 175));
-            if (_manifestUpdatedText != null)
-                _manifestUpdatedText.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(156, 163, 175));
+            if (_retentionFullText != null) _retentionFullText.Foreground = p.TextBrush;
+            if (_retentionDiffText != null) _retentionDiffText.Foreground = p.TextBrush;
+            if (_manifestCheckedText != null) _manifestCheckedText.Foreground = p.MutedTextBrush;
+            if (_manifestUpdatedText != null) _manifestUpdatedText.Foreground = p.MutedTextBrush;
 
             if (_btnBrowseStorage != null)
             {
-                _btnBrowseStorage.Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(55, 65, 85));
-                _btnBrowseStorage.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White;
+                _btnBrowseStorage.Background = p.ControlBgBrush;
+                _btnBrowseStorage.BorderBrush = p.BorderBrush;
+                _btnBrowseStorage.Foreground = p.TextBrush;
             }
 
-            RefreshCards();
             RefreshRootsList();
             RefreshExclusionsList();
             RefreshRedirectsList();
+            RefreshCards();
             UpdateRcloneStatusUI();
+            UpdateWallpaperDisplay();
         }
 
         // ==========================================
@@ -2512,16 +4101,16 @@ namespace SaveroApp
                 return x.type == _currentFilter;
             }).ToList();
 
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             if (filtered.Count == 0)
             {
                 var emptyBorder = new Border
                 {
-                    Background = isLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 27, 38)),
-                    BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
+                    Background = p.SurfaceBgBrush,
+                    BorderBrush = p.BorderBrush,
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(10),
+                    CornerRadius = new CornerRadius(14),
                     Padding = new Thickness(30, 45, 30, 45),
                     Margin = new Thickness(0, 20, 0, 0),
                     Width = 840,
@@ -2531,18 +4120,20 @@ namespace SaveroApp
                 emptyStack.Children.Add(new TextBlock
                 {
                     Text = I18n.T("EmptyTitle"),
-                    FontSize = 18,
+                    FontSize = 20,
                     FontWeight = FontWeights.Bold,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                    Foreground = p.TextBrush,
                     HorizontalAlignment = HorizontalAlignment.Center
                 });
                 emptyStack.Children.Add(new TextBlock
                 {
                     Text = I18n.T("EmptySubtitle"),
-                    FontSize = 13.5,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                    FontSize = 15.5,
+                    LineHeight = 23,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = p.SubtleTextBrush,
                     TextAlignment = TextAlignment.Center,
-                    Margin = new Thickness(0, 10, 0, 0)
+                    Margin = new Thickness(0, 12, 0, 0)
                 });
                 emptyBorder.Child = emptyStack;
                 _cardsPanel.Children.Add(emptyBorder);
@@ -2562,14 +4153,14 @@ namespace SaveroApp
 
         private Border CreateItemCard(BackupItem item)
         {
-            bool isLight = _config.theme == "light";
+            var p = WindowHelper.BuildThemePalette(_config);
 
             var cardBorder = new Border
             {
-                Background = isLight ? Brushes.White : new SolidColorBrush(Color.FromRgb(24, 27, 38)),
-                BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
+                Background = p.SurfaceBgBrush,
+                BorderBrush = p.BorderBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(20, 16, 20, 16),
                 Margin = new Thickness(0, 0, 0, 12),
                 Width = 840,
@@ -2605,10 +4196,10 @@ namespace SaveroApp
             bool isGame = item.type == "Game";
             var typeBadge = new Border
             {
-                Background = isGame 
-                    ? (isLight ? new SolidColorBrush(Color.FromRgb(220, 252, 231)) : new SolidColorBrush(Color.FromRgb(6, 78, 59))) 
-                    : (isLight ? new SolidColorBrush(Color.FromRgb(243, 232, 255)) : new SolidColorBrush(Color.FromRgb(76, 29, 149))),
-                CornerRadius = new CornerRadius(8),
+                Background = isGame ? p.AccentSoftBrush : p.ControlBgBrush,
+                BorderBrush = isGame ? p.AccentBorderBrush : p.BorderBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(12, 6, 12, 6),
                 Margin = new Thickness(0, 0, 18, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -2617,9 +4208,7 @@ namespace SaveroApp
                     Text = isGame ? I18n.T("CardGameBadge") : I18n.T("CardAppBadge"),
                     FontSize = 11.5,
                     FontWeight = FontWeights.Bold,
-                    Foreground = isGame 
-                        ? (isLight ? new SolidColorBrush(Color.FromRgb(22, 101, 52)) : new SolidColorBrush(Color.FromRgb(52, 211, 153))) 
-                        : (isLight ? new SolidColorBrush(Color.FromRgb(107, 33, 168)) : new SolidColorBrush(Color.FromRgb(196, 181, 253)))
+                    Foreground = isGame ? p.AccentLightBrush : p.SubtleTextBrush
                 }
             };
             Grid.SetColumn(typeBadge, 1);
@@ -2634,7 +4223,7 @@ namespace SaveroApp
                 Text = item.name,
                 FontSize = 16.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White
+                Foreground = p.TextBrush
             });
 
             if (item.lastSize > 0)
@@ -2644,7 +4233,7 @@ namespace SaveroApp
                     Text = string.Format("  ({0:F2} KB)", item.lastSize / 1024.0),
                     FontSize = 13,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(22, 101, 52)) : new SolidColorBrush(Color.FromRgb(52, 211, 153)),
+                    Foreground = p.AccentLightBrush,
                     VerticalAlignment = VerticalAlignment.Center
                 });
             }
@@ -2657,7 +4246,7 @@ namespace SaveroApp
                 {
                     Text = item.description,
                     FontSize = 13,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                    Foreground = p.SubtleTextBrush,
                     Margin = new Thickness(0, 3, 0, 0)
                 });
             }
@@ -2672,7 +4261,7 @@ namespace SaveroApp
                 {
                     Text = "📁 " + pathPreview,
                     FontSize = 11.5,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(37, 99, 235)) : new SolidColorBrush(Color.FromRgb(96, 165, 250)),
+                    Foreground = p.AccentLightBrush,
                     Margin = new Thickness(0, 4, 0, 0),
                     ToolTip = string.Join(Environment.NewLine, item.paths.ToArray())
                 });
@@ -2688,7 +4277,7 @@ namespace SaveroApp
                 {
                     Text = "🔑 " + regPreview,
                     FontSize = 11.5,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(180, 83, 9)) : new SolidColorBrush(Color.FromRgb(251, 191, 36)),
+                    Foreground = p.MutedTextBrush,
                     Margin = new Thickness(0, 3, 0, 0),
                     ToolTip = string.Join(Environment.NewLine, item.registryKeys.ToArray())
                 });
@@ -2705,8 +4294,8 @@ namespace SaveroApp
             {
                 Content = "📦",
                 ToolTip = I18n.T("CardOpenBackupTip"),
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(224, 231, 255)) : new SolidColorBrush(Color.FromRgb(45, 55, 75)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(67, 56, 202)) : new SolidColorBrush(Color.FromRgb(147, 197, 253)),
+                Background = p.AccentSoftBrush,
+                Foreground = p.AccentLightBrush,
                 FontSize = 16.5,
                 Padding = new Thickness(14, 9, 14, 9),
                 Margin = new Thickness(0, 0, 10, 0),
@@ -2728,21 +4317,22 @@ namespace SaveroApp
             {
                 Content = "📂",
                 ToolTip = I18n.T("CardOpenLiveTip"),
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(38, 44, 62)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
+                Background = p.ControlBgBrush,
+                Foreground = p.TextBrush,
+                BorderBrush = p.BorderBrush,
                 FontSize = 16.5,
                 Padding = new Thickness(14, 9, 14, 9),
                 Margin = new Thickness(0, 0, 10, 0),
-                BorderThickness = new Thickness(0),
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             btnOpen.Click += (s, e) =>
             {
                 if (item.paths != null && item.paths.Count > 0)
                 {
-                    string target = item.paths.FirstOrDefault(p =>
+                    string target = item.paths.FirstOrDefault(pPath =>
                     {
-                        string exp = Environment.ExpandEnvironmentVariables(p);
+                        string exp = Environment.ExpandEnvironmentVariables(pPath);
                         return Directory.Exists(exp) || File.Exists(exp);
                     }) ?? item.paths[0];
 
@@ -2760,8 +4350,8 @@ namespace SaveroApp
             {
                 Content = "🗑",
                 ToolTip = I18n.T("CardDeleteTip"),
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(254, 226, 226)) : new SolidColorBrush(Color.FromRgb(69, 26, 26)),
-                Foreground = new SolidColorBrush(Color.FromRgb(239, 68, 68)),
+                Background = p.DangerSoftBrush,
+                Foreground = p.DangerBrush,
                 FontSize = 16.5,
                 Padding = new Thickness(14, 9, 14, 9),
                 BorderThickness = new Thickness(0),
@@ -2785,7 +4375,10 @@ namespace SaveroApp
                         }
                     }
                     catch { }
-                    RefreshCards();
+                    RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
+            RefreshCards();
                 }
             };
             actions.Children.Add(btnDelete);
@@ -2846,6 +4439,7 @@ namespace SaveroApp
 
         private void RunBackupAsync()
         {
+            if (_statsBox != null) _statsBox.Visibility = Visibility.Visible;
             _progressBar.Visibility = Visibility.Visible;
             _progressBar.Value = 0;
             _actionStatusText.Text = "  •  " + I18n.T("StatusBackingUp");
@@ -2868,8 +4462,12 @@ namespace SaveroApp
                     _progressBar.Visibility = Visibility.Collapsed;
                     _lastBackupText.Text = I18n.T("LastBackupLabel") + " " + _config.lastBackupTime;
                     _actionStatusText.Text = "  •  " + I18n.T("StatusDone");
-                    RefreshCards();
+                    RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
+            RefreshCards();
                     MessageBox.Show("Резервное копирование успешно завершено!\nВсе файлы, реестры и инструкции сохранены в " + _config.backupFolder, "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                    if (_statsBox != null) _statsBox.Visibility = Visibility.Collapsed;
                 }));
             };
 
@@ -2878,45 +4476,91 @@ namespace SaveroApp
 
         private void OpenRestoreDialog()
         {
-            var win = new RestoreWindow(_config);
-            win.Owner = this;
-            win.ShowDialog();
+            try
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Visible;
+                var win = new RestoreWindow(_config);
+                win.Owner = this;
+                win.ShowDialog();
+                RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
             RefreshCards();
+            }
+            finally
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Collapsed;
+            }
         }
 
         private void OpenAddDialog()
         {
-            var win = new AddItemWindow(_config);
-            win.Owner = this;
-            if (win.ShowDialog() == true)
+            try
             {
-                RefreshCards();
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Visible;
+                var win = new AddItemWindow(_config);
+                win.Owner = this;
+                if (win.ShowDialog() == true)
+                {
+                    RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
+            RefreshCards();
+                }
+            }
+            finally
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Collapsed;
             }
         }
 
         private void OpenAddProgramDialog()
         {
-            var win = new AddProgramWindow(_config);
-            win.Owner = this;
-            if (win.ShowDialog() == true)
+            try
             {
-                RefreshCards();
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Visible;
+                var win = new AddProgramWindow(_config);
+                win.Owner = this;
+                if (win.ShowDialog() == true)
+                {
+                    RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
+            RefreshCards();
+                }
+            }
+            finally
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Collapsed;
             }
         }
 
         private void OpenScannerDialog()
         {
-            var win = new ScannerWindow(_config, (addedCount) =>
+            try
             {
-                RefreshCards();
-                MessageBox.Show(
-                    string.Format("Успешно добавлено {0} новых игр с сохранениями!\n\nОни появились в главном списке. Нажмите «Создать бэкап сейчас», чтобы сохранить их.", addedCount),
-                    "Сканер игр • Успех",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            });
-            win.Owner = this;
-            win.ShowDialog();
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Visible;
+                var win = new ScannerWindow(_config, (addedCount) =>
+                {
+                    RefreshRootsList();
+            RefreshExclusionsList();
+            RefreshRedirectsList();
+            RefreshCards();
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en"
+                            ? string.Format("Successfully added {0} new games with saves!\n\nThey now appear in your main list. Click the lightning button to back them up.", addedCount)
+                            : string.Format("Успешно добавлено {0} новых игр с сохранениями!\n\nОни появились в главном списке. Нажмите «Создать бэкап», чтобы сохранить их.", addedCount),
+                        I18n.CurrentLanguage == "en" ? "Game Scanner • Success" : "Сканер игр • Успех",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                });
+                win.Owner = this;
+                win.ShowDialog();
+            }
+            finally
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
@@ -2934,18 +4578,14 @@ namespace SaveroApp
 
         public AddItemWindow(AppConfig cfg)
         {
-            _config = cfg;
-            bool isLight = _config.theme == "light";
-
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
+            _config = cfg ?? new AppConfig();
+            var pal = WindowHelper.ApplyWindowTheme(this, _config);
 
             Title = "Добавить игру или программу";
             Width = 690;
             Height = 840;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(20, 23, 33));
-            Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
             var panel = new StackPanel { Margin = new Thickness(24) };
@@ -2955,8 +4595,8 @@ namespace SaveroApp
             // ==========================================
             var autoCard = new Border
             {
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(240, 244, 255)) : new SolidColorBrush(Color.FromRgb(26, 32, 50)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(99, 102, 241)),
+                Background = pal.AccentSoftBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1.5),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(16, 14, 16, 14),
@@ -2971,7 +4611,7 @@ namespace SaveroApp
                 Text = "🎯 Автопоиск данных программы по ярлыку (.lnk) или .exe",
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
+                Foreground = pal.TextBrush,
                 Margin = new Thickness(0, 0, 0, 4)
             };
             autoStack.Children.Add(autoTitle);
@@ -2980,7 +4620,7 @@ namespace SaveroApp
             {
                 Text = "Перетащите сюда ярлык с рабочего стола или файл .exe — программа сама определит название, папки в AppData и ветки реестра:",
                 FontSize = 12,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+                Foreground = pal.MutedTextBrush,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 10)
             };
@@ -2990,9 +4630,9 @@ namespace SaveroApp
             {
                 Content = "🚀 Выбрать ярлык (.lnk) или .exe для автопоиска данных",
                 Height = 38,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(224, 231, 255)) : new SolidColorBrush(Color.FromRgb(38, 46, 74)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 58, 138)) : new SolidColorBrush(Color.FromRgb(199, 210, 254)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(99, 102, 241)),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.AccentLightBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1),
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
@@ -3004,7 +4644,7 @@ namespace SaveroApp
             {
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129)),
+                Foreground = pal.AccentLightBrush,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 8, 0, 0),
                 Visibility = Visibility.Collapsed
@@ -3105,31 +4745,29 @@ namespace SaveroApp
             autoCard.Child = autoStack;
             panel.Children.Add(autoCard);
 
-            panel.Children.Add(new TextBlock { Text = "Название игры или программы:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
-            _nameBox = new TextBox { Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White, BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)), FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
+            panel.Children.Add(new TextBlock { Text = "Название игры или программы:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            _nameBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
             panel.Children.Add(_nameBox);
 
-            panel.Children.Add(new TextBlock { Text = "Тип:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
-            _typeCombo = new ComboBox { Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(22, 31, 46)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White, FontSize = 13.5, Margin = new Thickness(0, 0, 0, 12) };
+            panel.Children.Add(new TextBlock { Text = "Тип:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            _typeCombo = new ComboBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, FontSize = 13.5, Margin = new Thickness(0, 0, 0, 12) };
             _typeCombo.Items.Add("Game (Игра)");
             _typeCombo.Items.Add("App (Программа)");
             _typeCombo.SelectedIndex = 0; // Default to Game in custom adder
             panel.Children.Add(_typeCombo);
 
-            panel.Children.Add(new TextBlock { Text = "Описание (необязательно):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
-            _descBox = new TextBox { Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White, BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)), FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
+            panel.Children.Add(new TextBlock { Text = "Описание (необязательно):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            _descBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
             panel.Children.Add(_descBox);
 
-            panel.Children.Add(new TextBlock { Text = "📁 Пути к сохранениям или папкам данных (каждый путь с новой строки):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
+            panel.Children.Add(new TextBlock { Text = "📁 Пути к сохранениям или папкам данных (каждый путь с новой строки):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
 
-            // Green Callout Tip Box
+            // Accent Callout Tip Box
             var tipBorder = new Border
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(16, 185, 129)), // Emerald-500
+                BorderBrush = pal.AccentBrush,
                 BorderThickness = new Thickness(3.5, 0, 0, 0),
-                Background = isLight 
-                    ? new SolidColorBrush(Color.FromArgb(40, 16, 185, 129)) 
-                    : new SolidColorBrush(Color.FromArgb(32, 16, 185, 129)),
+                Background = pal.AccentSoftBrush,
                 CornerRadius = new CornerRadius(0, 6, 6, 0),
                 Padding = new Thickness(14, 10, 14, 10),
                 Margin = new Thickness(0, 6, 0, 12)
@@ -3140,7 +4778,7 @@ namespace SaveroApp
                 Text = "СОВЕТ ДЛЯ ПРОГРАММ",
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(5, 150, 105)) : new SolidColorBrush(Color.FromRgb(52, 211, 153)),
+                Foreground = pal.AccentLightBrush,
                 Margin = new Thickness(0, 0, 0, 4)
             };
             tipStack.Children.Add(tipHeader);
@@ -3148,7 +4786,7 @@ namespace SaveroApp
             {
                 Text = "Для программ указывайте папки настроек (в AppData, Документах или реестре).\nИспользуйте кнопку автопоиска выше — программа сама найдёт и подставит их!",
                 FontSize = 12.5,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : new SolidColorBrush(Color.FromRgb(226, 232, 240)),
+                Foreground = pal.SubtleTextBrush,
                 TextWrapping = TextWrapping.Wrap,
                 LineHeight = 18
             };
@@ -3174,11 +4812,11 @@ namespace SaveroApp
             _typeCombo.SelectionChanged += (s, e) => updateTip();
             updateTip();
 
-            _pathsBox = new TextBox { Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White, BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)), FontSize = 13, Height = 80, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
+            _pathsBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13, Height = 80, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
             panel.Children.Add(_pathsBox);
 
             var pathButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-            var btnAddFolder = new Button { Content = "📁 Выбрать папку...", Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand };
+            var btnAddFolder = new Button { Content = "📁 Выбрать папку...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
             btnAddFolder.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
@@ -3192,7 +4830,7 @@ namespace SaveroApp
             };
             pathButtons.Children.Add(btnAddFolder);
 
-            var btnAddFile = new Button { Content = "📄 Выбрать файл...", Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(10, 0, 0, 0), BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand };
+            var btnAddFile = new Button { Content = "📄 Выбрать файл...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(10, 0, 0, 0), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
             btnAddFile.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog())
@@ -3207,16 +4845,16 @@ namespace SaveroApp
             pathButtons.Children.Add(btnAddFile);
             panel.Children.Add(pathButtons);
 
-            panel.Children.Add(new TextBlock { Text = "🔑 Ветки реестра (необязательно, например HKEY_CURRENT_USER\\Software\\...):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
-            _registryBox = new TextBox { Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White, BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)), FontSize = 13, Height = 60, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 20) };
+            panel.Children.Add(new TextBlock { Text = "🔑 Ветки реестра (необязательно, например HKEY_CURRENT_USER\\Software\\...):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            _registryBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13, Height = 60, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 20) };
             panel.Children.Add(_registryBox);
 
             var btnSave = new Button
             {
                 Content = "Сохранить",
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(35, 41, 58)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 92)),
+                Background = pal.AccentBrush,
+                Foreground = pal.AccentOnTextBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1),
                 FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
@@ -3303,18 +4941,15 @@ namespace SaveroApp
 
         public RestoreWindow(AppConfig cfg)
         {
-            _config = cfg;
-            bool isLight = _config.theme == "light";
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
+            _config = cfg ?? new AppConfig();
+            var pal = WindowHelper.ApplyWindowTheme(this, _config);
 
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
-
-            Title = "Восстановление резервных копий";
+            Title = I18n.CurrentLanguage == "en" ? "Restore Backups" : "Восстановление резервных копий";
             Width = 720;
             Height = 620;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(20, 23, 33));
-            Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
             var mainGrid = new Grid { Margin = new Thickness(26) };
@@ -3323,8 +4958,8 @@ namespace SaveroApp
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             var header = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 16) };
-            header.Children.Add(new TextBlock { Text = "Выберите игры и программы для восстановления:", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White });
-            header.Children.Add(new TextBlock { Text = "Файлы сохранений и ветки реестра вернутся на исходные места.", FontSize = 13, Foreground = isLight ? new SolidColorBrush(Color.FromRgb(71, 85, 105)) : new SolidColorBrush(Color.FromRgb(156, 163, 175)), Margin = new Thickness(0, 4, 0, 0) });
+            header.Children.Add(new TextBlock { Text = I18n.CurrentLanguage == "en" ? "Select games and programs to restore:" : "Выберите игры и программы для восстановления:", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = pal.TextBrush });
+            header.Children.Add(new TextBlock { Text = I18n.CurrentLanguage == "en" ? "Saved files and registry keys will be restored to their original locations." : "Файлы сохранений и ветки реестра вернутся на исходные места.", FontSize = 13, Foreground = pal.MutedTextBrush, Margin = new Thickness(0, 4, 0, 0) });
             Grid.SetRow(header, 0);
             mainGrid.Children.Add(header);
 
@@ -3333,12 +4968,12 @@ namespace SaveroApp
             {
                 var chk = new CheckBox
                 {
-                    Content = string.Format("{0} ({1})", it.name, it.type == "Game" ? "Игра" : "Программа"),
+                    Content = string.Format("{0} ({1})", it.name, it.type == "Game" ? (I18n.CurrentLanguage == "en" ? "Game" : "Игра") : (I18n.CurrentLanguage == "en" ? "App" : "Программа")),
                     ToolTip = I18n.T("RestoreItemChkDesc"),
                     IsChecked = true,
                     Tag = it.id,
                     FontSize = 14,
-                    Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
+                    Foreground = pal.TextBrush,
                     Margin = new Thickness(0, 6, 0, 6),
                     Cursor = System.Windows.Input.Cursors.Hand
                 };
@@ -3353,35 +4988,61 @@ namespace SaveroApp
             var bottomBar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
             var btnRestore = new Button
             {
-                Content = "🔄 Восстановить выбранные",
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(35, 41, 58)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 92)),
+                Content = I18n.CurrentLanguage == "en" ? "🔄 Restore Selected" : "🔄 Восстановить выбранные",
+                Background = pal.AccentBrush,
+                Foreground = pal.AccentOnTextBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1),
-                FontSize = 14,
+                FontSize = 14.5,
                 FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(22, 10, 22, 10),
+                Padding = new Thickness(26, 12, 26, 12),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            var rTpl = new ControlTemplate(typeof(Button));
+            var rBorder = new FrameworkElementFactory(typeof(Border));
+            rBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(22));
+            rBorder.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            rBorder.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            rBorder.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            rBorder.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var rCp = new FrameworkElementFactory(typeof(ContentPresenter));
+            rCp.SetValue(ContentPresenter.HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
+            rCp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            rBorder.AppendChild(rCp);
+            rTpl.VisualTree = rBorder;
+            btnRestore.Template = rTpl;
             btnRestore.Click += (s, e) =>
             {
                 var selectedIds = _itemCheckboxes.Where(x => x.IsChecked == true).Select(x => x.Tag as string).ToList();
                 if (selectedIds.Count == 0)
                 {
-                    MessageBox.Show("Выберите хотя бы один элемент!", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(I18n.CurrentLanguage == "en" ? "Select at least one item!" : "Выберите хотя бы один элемент!", I18n.CurrentLanguage == "en" ? "Notice" : "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
                 btnRestore.IsEnabled = false;
-                btnRestore.Content = "Восстановление...";
+                btnRestore.Content = I18n.CurrentLanguage == "en" ? "Restoring..." : "Восстановление...";
 
                 BackupEngine.PerformRestore(_config, selectedIds);
-                MessageBox.Show("Восстановление успешно завершено!", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(I18n.CurrentLanguage == "en" ? "Restore completed successfully!" : "Восстановление успешно завершено!", I18n.CurrentLanguage == "en" ? "Success" : "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
             };
             bottomBar.Children.Add(btnRestore);
 
-            var btnCancel = new Button { Content = "Отмена", Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)), Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White, FontSize = 14, Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(10, 0, 0, 0), BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand };
+            var btnCancel = new Button { Content = I18n.CurrentLanguage == "en" ? "Cancel" : "Отмена", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, BorderThickness = new Thickness(1), FontSize = 14.5, FontWeight = FontWeights.SemiBold, Padding = new Thickness(24, 12, 24, 12), Margin = new Thickness(10, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+            var cTpl = new ControlTemplate(typeof(Button));
+            var cBorder = new FrameworkElementFactory(typeof(Border));
+            cBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(22));
+            cBorder.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            cBorder.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            cBorder.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            cBorder.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Button.PaddingProperty));
+            var cCp = new FrameworkElementFactory(typeof(ContentPresenter));
+            cCp.SetValue(ContentPresenter.HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
+            cCp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            cBorder.AppendChild(cCp);
+            cTpl.VisualTree = cBorder;
+            btnCancel.Template = cTpl;
             btnCancel.Click += (s, e) => Close();
             bottomBar.Children.Add(btnCancel);
 
@@ -3400,18 +5061,17 @@ namespace SaveroApp
         public string InputText { get; private set; }
         private TextBox _inputBox;
 
-        public PromptDialog(string title, string prompt, string defaultVal = "", Window owner = null, bool isLight = false)
+        public PromptDialog(string title, string prompt, string defaultVal = "", Window owner = null, bool isLight = false, AppConfig cfg = null)
         {
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
+            if (cfg == null) cfg = new AppConfig { theme = isLight ? "light" : "dark", themeMode = isLight ? "light" : "dark" };
+            var pal = WindowHelper.ApplyWindowTheme(this, cfg);
             Title = title;
             Width = 540;
             Height = 220;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Owner = owner;
             ResizeMode = ResizeMode.NoResize;
-            Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(15, 17, 23));
-            Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
 
             var mainGrid = new Grid { Margin = new Thickness(24) };
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -3422,7 +5082,7 @@ namespace SaveroApp
             {
                 Text = prompt,
                 FontSize = 13,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(209, 213, 219)),
+                Foreground = pal.SubtleTextBrush,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 12)
             };
@@ -3433,9 +5093,9 @@ namespace SaveroApp
             {
                 Text = defaultVal,
                 FontSize = 13.5,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
                 Padding = new Thickness(10, 8, 10, 8),
                 Margin = new Thickness(0, 0, 0, 16)
             };
@@ -3450,9 +5110,9 @@ namespace SaveroApp
                 Content = "OK",
                 Width = 100,
                 Height = 34,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(35, 41, 58)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 92)),
+                Background = pal.AccentBrush,
+                Foreground = pal.AccentOnTextBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 10, 0),
@@ -3466,12 +5126,13 @@ namespace SaveroApp
 
             var btnCancel = new Button
             {
-                Content = "Отмена",
+                Content = I18n.CurrentLanguage == "en" ? "Cancel" : "Отмена",
                 Width = 90,
                 Height = 34,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderThickness = new Thickness(0),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             btnCancel.Click += (s, e) => DialogResult = false;
@@ -3496,18 +5157,17 @@ namespace SaveroApp
         private TextBox _sourceBox;
         private TextBox _targetBox;
 
-        public AddRedirectDialog(Window owner = null, bool isLight = false)
+        public AddRedirectDialog(Window owner = null, bool isLight = false, AppConfig cfg = null)
         {
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
-            Title = "Добавить перенаправление путей";
+            if (cfg == null) cfg = new AppConfig { theme = isLight ? "light" : "dark", themeMode = isLight ? "light" : "dark" };
+            var pal = WindowHelper.ApplyWindowTheme(this, cfg);
+            Title = I18n.CurrentLanguage == "en" ? "Add Path Redirection" : "Добавить перенаправление путей";
             Width = 620;
             Height = 300;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Owner = owner;
             ResizeMode = ResizeMode.NoResize;
-            Background = isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(15, 17, 23));
-            Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
 
             var mainGrid = new Grid { Margin = new Thickness(24) };
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -3518,10 +5178,10 @@ namespace SaveroApp
             var srcPanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 16) };
             srcPanel.Children.Add(new TextBlock
             {
-                Text = "Исходный путь (Откуда):",
+                Text = I18n.CurrentLanguage == "en" ? "Source path (From):" : "Исходный путь (Откуда):",
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(209, 213, 219)),
+                Foreground = pal.SubtleTextBrush,
                 Margin = new Thickness(0, 0, 0, 6)
             });
             var srcRow = new Grid();
@@ -3531,9 +5191,9 @@ namespace SaveroApp
             _sourceBox = new TextBox
             {
                 FontSize = 13,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
                 Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -3542,18 +5202,19 @@ namespace SaveroApp
 
             var btnBrowseSrc = new Button
             {
-                Content = "📁 Обзор...",
+                Content = I18n.CurrentLanguage == "en" ? "📁 Browse..." : "📁 Обзор...",
                 Padding = new Thickness(12, 6, 12, 6),
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(55, 65, 85)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderThickness = new Thickness(0),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             btnBrowseSrc.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
                 {
-                    fbd.Description = "Выберите исходную папку для перенаправления:";
+                    fbd.Description = I18n.CurrentLanguage == "en" ? "Select source folder to redirect:" : "Выберите исходную папку для перенаправления:";
                     if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                         _sourceBox.Text = fbd.SelectedPath;
                 }
@@ -3568,10 +5229,10 @@ namespace SaveroApp
             var dstPanel = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 20) };
             dstPanel.Children.Add(new TextBlock
             {
-                Text = "Целевой путь (Куда подменять):",
+                Text = I18n.CurrentLanguage == "en" ? "Target path (Replace with):" : "Целевой путь (Куда подменять):",
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(51, 65, 85)) : new SolidColorBrush(Color.FromRgb(209, 213, 219)),
+                Foreground = pal.SubtleTextBrush,
                 Margin = new Thickness(0, 0, 0, 6)
             });
             var dstRow = new Grid();
@@ -3581,9 +5242,9 @@ namespace SaveroApp
             _targetBox = new TextBox
             {
                 FontSize = 13,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(28, 31, 44)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(65, 75, 95)),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
                 Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -3592,18 +5253,19 @@ namespace SaveroApp
 
             var btnBrowseDst = new Button
             {
-                Content = "📁 Обзор...",
+                Content = I18n.CurrentLanguage == "en" ? "📁 Browse..." : "📁 Обзор...",
                 Padding = new Thickness(12, 6, 12, 6),
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(55, 65, 85)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderThickness = new Thickness(0),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             btnBrowseDst.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
                 {
-                    fbd.Description = "Выберите целевую папку подмены:";
+                    fbd.Description = I18n.CurrentLanguage == "en" ? "Select target folder:" : "Выберите целевую папку подмены:";
                     if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
                         _targetBox.Text = fbd.SelectedPath;
                 }
@@ -3623,9 +5285,9 @@ namespace SaveroApp
                 Content = "Сохранить правило",
                 Width = 160,
                 Height = 34,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(35, 41, 58)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 92)),
+                Background = pal.AccentBrush,
+                Foreground = pal.AccentOnTextBrush,
+                BorderBrush = pal.AccentBorderBrush,
                 BorderThickness = new Thickness(1),
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 10, 0),
@@ -3647,12 +5309,13 @@ namespace SaveroApp
 
             var btnCancel = new Button
             {
-                Content = "Отмена",
+                Content = I18n.CurrentLanguage == "en" ? "Cancel" : "Отмена",
                 Width = 90,
                 Height = 34,
-                Background = isLight ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : new SolidColorBrush(Color.FromRgb(45, 50, 70)),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderThickness = new Thickness(0),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             btnCancel.Click += (s, e) => DialogResult = false;
@@ -3682,7 +5345,7 @@ namespace SaveroApp
             catch { }
             if (string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
             {
-                exePath = Path.Combine(BackupEngine.AppDir, "Savero.exe");
+                exePath = Path.Combine(BackupEngine.AppDir, "ClearCore.exe");
             }
 
             if (cfg.autoOnStartup)

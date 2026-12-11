@@ -13,6 +13,7 @@ namespace SaveroApp
     public class ModernInfoDialog : Window
     {
         private AppConfig _config;
+        private WindowHelper.ThemePalette _pal;
 
         public static void Show(Window owner, string title, string rawContent, AppConfig config)
         {
@@ -23,7 +24,6 @@ namespace SaveroApp
         public ModernInfoDialog(Window owner, string title, string rawContent, AppConfig config)
         {
             _config = config;
-            bool isLight = _config != null && _config.theme == "light";
 
             Owner = owner;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -33,14 +33,8 @@ namespace SaveroApp
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
 
-            WindowHelper.ApplyTitleBarTheme(this, !isLight);
-
-            Background = isLight 
-                ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) 
-                : new SolidColorBrush(Color.FromRgb(15, 17, 23)); // #0F1117 exact main theme color
-            Foreground = isLight 
-                ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) 
-                : Brushes.White;
+            _pal = WindowHelper.ApplyWindowTheme(this, _config);
+            bool isLight = _pal.IsLight;
             FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
@@ -68,40 +62,29 @@ namespace SaveroApp
                 CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(18, 14, 18, 14),
-                Background = isLight
-                    ? Brushes.White
-                    : new SolidColorBrush(Color.FromRgb(24, 27, 38)), // #181B26
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(203, 213, 225))
-                    : new SolidColorBrush(Color.FromRgb(45, 50, 70))  // #2D3246
+                Background = _pal.SurfaceBgBrush,
+                BorderBrush = _pal.BorderBrush
             };
 
             var headerGrid = new Grid();
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // Dark, Refined "i" Icon Badge matching the dark app concept
             var iconContainer = new Border
             {
                 Width = 44,
                 Height = 44,
                 CornerRadius = new CornerRadius(11),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? new SolidColorBrush(Color.FromRgb(238, 242, 255))
-                    : new SolidColorBrush(Color.FromRgb(28, 33, 48)), // #1C2130
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(199, 210, 254))
-                    : new SolidColorBrush(Color.FromRgb(55, 65, 92))  // #37415C
+                Background = _pal.AccentSoftBrush,
+                BorderBrush = _pal.AccentBorderBrush
             };
 
             var iconViewbox = new Viewbox { Width = 22, Height = 22, Stretch = Stretch.Uniform };
             var iconPath = new Path
             {
                 Data = Geometry.Parse("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v2h-2zm0 4h2v6h-2z"),
-                Fill = isLight
-                    ? new SolidColorBrush(Color.FromRgb(79, 70, 229))
-                    : new SolidColorBrush(Color.FromRgb(165, 180, 252)) // Soft lavender-indigo (#A5B4FC)
+                Fill = _pal.AccentLightBrush
             };
             iconViewbox.Child = iconPath;
             iconContainer.Child = iconViewbox;
@@ -120,9 +103,7 @@ namespace SaveroApp
                 Text = title,
                 FontSize = 17,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(15, 23, 42))
-                    : new SolidColorBrush(Color.FromRgb(248, 250, 252)),
+                Foreground = _pal.TextBrush,
                 TextWrapping = TextWrapping.Wrap
             };
             titleStack.Children.Add(titleTb);
@@ -131,9 +112,7 @@ namespace SaveroApp
             {
                 Text = I18n.CurrentLanguage == "en" ? "Reference guide & parameters overview" : "Справочное руководство и описание параметров",
                 FontSize = 12.5,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(100, 116, 139))
-                    : new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                Foreground = _pal.MutedTextBrush,
                 Margin = new Thickness(0, 3, 0, 0)
             };
             titleStack.Children.Add(subtitleTb);
@@ -170,16 +149,11 @@ namespace SaveroApp
             {
                 Padding = new Thickness(20, 14, 20, 16),
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Background = isLight
-                    ? new SolidColorBrush(Color.FromRgb(241, 245, 249))
-                    : new SolidColorBrush(Color.FromRgb(18, 21, 30)),
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(203, 213, 225))
-                    : new SolidColorBrush(Color.FromRgb(45, 50, 70))
+                Background = _pal.WindowBgBrush,
+                BorderBrush = _pal.BorderBrush
             };
 
-            // Styled Button matching "+ Добавить исключение"
-            var closeBtn = CreateDialogButton(I18n.CurrentLanguage == "en" ? "Got it" : "Понятно", isLight);
+            var closeBtn = CreateDialogButton(I18n.CurrentLanguage == "en" ? "Got it" : "Понятно", _pal);
             closeBtn.HorizontalAlignment = HorizontalAlignment.Center;
             closeBtn.IsDefault = true;
             closeBtn.Click += (s, e) => Close();
@@ -188,28 +162,17 @@ namespace SaveroApp
             Grid.SetRow(bottomBar, 2);
             rootGrid.Children.Add(bottomBar);
 
-            // ScrollViewer Resources for Dark Theme
-            if (!isLight)
-            {
-                ApplyDarkScrollbarStyle(this);
-            }
-
             Content = rootGrid;
         }
 
-        private static Button CreateDialogButton(string text, bool isLight)
+        private static Button CreateDialogButton(string text, WindowHelper.ThemePalette pal)
         {
-            Color defaultBg = isLight ? Color.FromRgb(241, 245, 249) : Color.FromRgb(35, 41, 58);
-            Color defaultBorder = isLight ? Color.FromRgb(203, 213, 225) : Color.FromRgb(58, 66, 92);
-            Color hoverBg = isLight ? Color.FromRgb(226, 232, 240) : Color.FromRgb(48, 56, 80);
-            Color hoverBorder = isLight ? Color.FromRgb(180, 195, 215) : Color.FromRgb(80, 92, 126);
-
             var btn = new Button
             {
                 Content = text,
-                Background = new SolidColorBrush(defaultBg),
-                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(30, 41, 59)) : Brushes.White,
-                BorderBrush = new SolidColorBrush(defaultBorder),
+                Background = pal.ControlBgBrush,
+                Foreground = pal.TextBrush,
+                BorderBrush = pal.BorderBrush,
                 BorderThickness = new Thickness(1),
                 FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
@@ -234,55 +197,17 @@ namespace SaveroApp
             borderFactory.AppendChild(cpFactory);
 
             var triggerHover = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-            triggerHover.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(hoverBg), "btnBorder"));
-            triggerHover.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(hoverBorder), "btnBorder"));
+            triggerHover.Setters.Add(new Setter(Border.BackgroundProperty, pal.ControlHoverBgBrush, "btnBorder"));
+            triggerHover.Setters.Add(new Setter(Border.BorderBrushProperty, pal.AccentBorderBrush, "btnBorder"));
             template.Triggers.Add(triggerHover);
 
             var triggerPressed = new Trigger { Property = Button.IsPressedProperty, Value = true };
-            triggerPressed.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(isLight ? Color.FromRgb(203, 213, 225) : Color.FromRgb(26, 31, 44)), "btnBorder"));
+            triggerPressed.Setters.Add(new Setter(Border.BackgroundProperty, pal.AccentSoftBrush, "btnBorder"));
             template.Triggers.Add(triggerPressed);
 
             template.VisualTree = borderFactory;
             btn.Template = template;
             return btn;
-        }
-
-        private static void ApplyDarkScrollbarStyle(FrameworkElement element)
-        {
-            try
-            {
-                string xaml = @"
-                <ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
-                                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
-                    <Style TargetType='{x:Type ScrollBar}'>
-                        <Setter Property='Width' Value='7'/>
-                        <Setter Property='Background' Value='Transparent'/>
-                        <Setter Property='Template'>
-                            <Setter.Value>
-                                <ControlTemplate TargetType='{x:Type ScrollBar}'>
-                                    <Grid Background='Transparent'>
-                                        <Track x:Name='PART_Track' IsDirectionReversed='true'>
-                                            <Track.Thumb>
-                                                <Thumb>
-                                                    <Thumb.Template>
-                                                        <ControlTemplate TargetType='{x:Type Thumb}'>
-                                                            <Border CornerRadius='3.5' Background='#3A425C' Margin='1,0,1,0'/>
-                                                        </ControlTemplate>
-                                                    </Thumb.Template>
-                                                </Thumb>
-                                            </Track.Thumb>
-                                        </Track>
-                                    </Grid>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </ResourceDictionary>";
-
-                var dict = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
-                element.Resources.MergedDictionaries.Add(dict);
-            }
-            catch { }
         }
 
         private void BuildContentCards(StackPanel parent, string rawContent, bool isLight)
@@ -338,12 +263,8 @@ namespace SaveroApp
                 Padding = new Thickness(16, 12, 16, 12),
                 CornerRadius = new CornerRadius(10),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? new SolidColorBrush(Color.FromArgb(20, 79, 70, 229))
-                    : new SolidColorBrush(Color.FromArgb(35, 99, 102, 241)),
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromArgb(60, 79, 70, 229))
-                    : new SolidColorBrush(Color.FromArgb(80, 129, 140, 248))
+                Background = _pal.AccentSoftBrush,
+                BorderBrush = _pal.AccentBorderBrush
             };
 
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
@@ -361,9 +282,7 @@ namespace SaveroApp
                 Text = introText.TrimEnd(':').Trim(),
                 FontSize = 14,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(79, 70, 229))
-                    : new SolidColorBrush(Color.FromRgb(165, 180, 252)),
+                Foreground = _pal.AccentLightBrush,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap
             };
@@ -381,12 +300,8 @@ namespace SaveroApp
                 Padding = new Thickness(18, 16, 18, 16),
                 CornerRadius = new CornerRadius(10),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? Brushes.White
-                    : new SolidColorBrush(Color.FromRgb(24, 27, 38)), // #181B26
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(203, 213, 225))
-                    : new SolidColorBrush(Color.FromRgb(45, 50, 70))  // #2D3246
+                Background = _pal.SurfaceBgBrush,
+                BorderBrush = _pal.BorderBrush
             };
 
             var stack = new StackPanel();
@@ -397,16 +312,12 @@ namespace SaveroApp
             // Badge (e.g. "01")
             var badgeBorder = new Border
             {
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(18),
                 Padding = new Thickness(8, 3, 8, 3),
                 Margin = new Thickness(0, 0, 12, 0),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? new SolidColorBrush(Color.FromArgb(25, 79, 70, 229))
-                    : new SolidColorBrush(Color.FromArgb(40, 99, 102, 241)),
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromArgb(60, 79, 70, 229))
-                    : new SolidColorBrush(Color.FromArgb(80, 129, 140, 248)),
+                Background = _pal.AccentSoftBrush,
+                BorderBrush = _pal.AccentBorderBrush,
                 VerticalAlignment = VerticalAlignment.Center
             };
             var badgeText = new TextBlock
@@ -414,9 +325,7 @@ namespace SaveroApp
                 Text = num.Length == 1 ? "0" + num : num,
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(79, 70, 229))
-                    : new SolidColorBrush(Color.FromRgb(165, 180, 252))
+                Foreground = _pal.AccentLightBrush
             };
             badgeBorder.Child = badgeText;
             DockPanel.SetDock(badgeBorder, Dock.Left);
@@ -427,9 +336,7 @@ namespace SaveroApp
                 Text = secTitle,
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(15, 23, 42))
-                    : new SolidColorBrush(Color.FromRgb(248, 250, 252)),
+                Foreground = _pal.TextBrush,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap
             };
@@ -463,9 +370,7 @@ namespace SaveroApp
                     LineHeight = 22,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 10, 0, 0),
-                    Foreground = isLight
-                        ? new SolidColorBrush(Color.FromRgb(71, 85, 105))
-                        : new SolidColorBrush(Color.FromRgb(226, 232, 240))
+                    Foreground = _pal.SubtleTextBrush
                 };
                 stack.Children.Add(bodyTb);
             }
@@ -491,14 +396,10 @@ namespace SaveroApp
             {
                 Margin = new Thickness(0, 0, 0, 8),
                 Padding = new Thickness(12, 9, 12, 9),
-                CornerRadius = new CornerRadius(7),
+                CornerRadius = new CornerRadius(10),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? new SolidColorBrush(Color.FromRgb(248, 250, 252))
-                    : new SolidColorBrush(Color.FromRgb(18, 21, 30)),
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(226, 232, 240))
-                    : new SolidColorBrush(Color.FromRgb(38, 44, 62))
+                Background = _pal.ControlBgBrush,
+                BorderBrush = _pal.BorderBrush
             };
 
             var tb = new TextBlock
@@ -531,18 +432,14 @@ namespace SaveroApp
                 var keyRun = new Run("▸ " + key + " ")
                 {
                     FontWeight = FontWeights.Bold,
-                    Foreground = isLight
-                        ? new SolidColorBrush(Color.FromRgb(79, 70, 229))
-                        : new SolidColorBrush(Color.FromRgb(165, 180, 252)) // Indigo-300
+                    Foreground = _pal.AccentLightBrush
                 };
                 tb.Inlines.Add(keyRun);
 
                 // Normal val
                 var valRun = new Run("— " + val)
                 {
-                    Foreground = isLight
-                        ? new SolidColorBrush(Color.FromRgb(51, 65, 85))
-                        : new SolidColorBrush(Color.FromRgb(226, 232, 240))
+                    Foreground = _pal.SubtleTextBrush
                 };
                 tb.Inlines.Add(valRun);
             }
@@ -551,17 +448,13 @@ namespace SaveroApp
                 var bulletRun = new Run("● ")
                 {
                     FontWeight = FontWeights.Bold,
-                    Foreground = isLight
-                        ? new SolidColorBrush(Color.FromRgb(79, 70, 229))
-                        : new SolidColorBrush(Color.FromRgb(165, 180, 252))
+                    Foreground = _pal.AccentLightBrush
                 };
                 tb.Inlines.Add(bulletRun);
 
                 var textRun = new Run(bulletText)
                 {
-                    Foreground = isLight
-                        ? new SolidColorBrush(Color.FromRgb(51, 65, 85))
-                        : new SolidColorBrush(Color.FromRgb(226, 232, 240))
+                    Foreground = _pal.SubtleTextBrush
                 };
                 tb.Inlines.Add(textRun);
             }
@@ -578,12 +471,8 @@ namespace SaveroApp
                 Padding = new Thickness(18, 16, 18, 16),
                 CornerRadius = new CornerRadius(10),
                 BorderThickness = new Thickness(1),
-                Background = isLight
-                    ? Brushes.White
-                    : new SolidColorBrush(Color.FromRgb(24, 27, 38)), // #181B26 exact match
-                BorderBrush = isLight
-                    ? new SolidColorBrush(Color.FromRgb(203, 213, 225))
-                    : new SolidColorBrush(Color.FromRgb(45, 50, 70))  // #2D3246 exact match
+                Background = _pal.SurfaceBgBrush,
+                BorderBrush = _pal.BorderBrush
             };
 
             var tb = new TextBlock
@@ -592,9 +481,7 @@ namespace SaveroApp
                 FontSize = 14.5,
                 LineHeight = 23,
                 TextWrapping = TextWrapping.Wrap,
-                Foreground = isLight
-                    ? new SolidColorBrush(Color.FromRgb(30, 41, 59))
-                    : new SolidColorBrush(Color.FromRgb(235, 240, 250))
+                Foreground = _pal.TextBrush
             };
             card.Child = tb;
             return card;

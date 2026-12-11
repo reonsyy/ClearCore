@@ -4,7 +4,7 @@ set NET=C:\Windows\Microsoft.NET\Framework64\v4.0.30319
 set SRC=%~dp0
 
 "%NET%\csc.exe" /nologo /target:winexe /debug- /optimize+ /platform:anycpu ^
- /out:%SRC%..\Savero.exe ^
+ /out:%SRC%..\ClearCore.exe ^
  /win32icon:%SRC%app.ico ^
  /resource:%SRC%app.ico,app.ico ^
  /resource:%SRC%app_logo.png,app_logo.png ^
