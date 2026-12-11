@@ -830,7 +830,7 @@ namespace SaveroApp
             return list;
         }
 
-        public const string DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/mtkennerly/ludusavi-manifest/master/data/manifest.yaml";
+        public const string DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/reonsyy/Savero/main/data/manifest.yaml";
         public const string MANIFEST_URL = DEFAULT_MANIFEST_URL;
 
         public static string GetManifestFilePath()
@@ -844,7 +844,6 @@ namespace SaveroApp
                 // Check if manifest already exists in other known locations from previous versions
                 string[] fallbacks = new string[]
                 {
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ludusavi", "manifest.yaml"),
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Backuper", "scanner", "manifest.yaml")
                 };
                 foreach (var fb in fallbacks)
