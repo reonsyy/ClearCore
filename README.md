@@ -1,63 +1,76 @@
-# SAVERO — Game Saves & App Settings Backup Manager
+<div align="center">
 
-[English](#english) | [Русский](#русский)
+![Savero Banner](assets/banner.png)
+
+# SAVERO — Резервные копии игр, программ и реестра
+
+[![Release](https://img.shields.io/github/v/release/triediee/Savero?style=flat-square&color=6366f1&label=Release)](https://github.com/triediee/Savero/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/triediee/Savero/total?style=flat-square&color=0ea5e9&label=Downloads)](https://github.com/triediee/Savero/releases)
+[![Stars](https://img.shields.io/github/stars/triediee/Savero?style=flat-square&color=f59e0b)](https://github.com/triediee/Savero/stargazers)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows&logoColor=white)](https://github.com/triediee/Savero/releases/latest)
+[![License](https://img.shields.io/github/license/triediee/Savero?style=flat-square&color=10b981)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/triediee/Savero)
+
+[![Скачать Savero.exe](https://img.shields.io/badge/Download-Savero.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/triediee/Savero/releases/latest)
+
+**🌐 Язык: [Русский](README.md) | 🌐 Language: [English](README.EN.md)**
+
+</div>
 
 ---
 
-## English
+**Savero** — лёгкая, полностью портативная утилита для Windows (нативный C# / WPF на .NET Framework 4.x, без установки и сторонних зависимостей), созданная для быстрого резервного копирования и умного восстановления сохранений игр, настроек программ и веток реестра.
 
-**Savero** is a lightweight, standalone Windows utility (pure C# / WPF on .NET Framework 4.x, zero external runtime dependencies) for backing up and restoring game saves, application configs, and Windows registry keys.
+---
 
-### Key Features
-- **Game Save Scanner:** Automatically detects installed games across Steam, Epic, GOG, Microsoft Store, and custom folders using the [Ludusavi / PCGamingWiki](https://github.com/mtkennerly/ludusavi-manifest) manifest database.
-- **App Auto-Discovery:** Drag & drop any `.exe` or `.lnk` shortcut to automatically locate its `AppData`, `Documents`, and Registry settings.
-- **1-Click & Automated Backups:** Back up to folders (`Storage\Games`, `Storage\Apps`) and compressed `.zip` archives (`Storage\Archives`) with configurable retention.
-- **Safe "Constructive" Mode:** Prevents overwriting an existing backup if the source files on disk were accidentally deleted.
-- **Smart Restore:** Automatically adapts `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, drive letters, and path redirects when restoring on a fresh Windows installation — plus generates `ВОССТАНОВИТЬ_ВРУЧНУЮ.bat` for manual recovery.
-- **Cloud Sync (Optional):** Built-in **Rclone** integration for syncing backups to Google Drive, OneDrive, MEGA, S3, etc.
-- **Bilingual UI & Themes:** Full **English / Russian** localization and Dark / Light themes.
+<h2><code> ЧТО УМЕЕТ SAVERO </code></h2>
 
-### Quick Start
-1. Download `Savero.exe` from the [Releases](../../releases) page.
-2. Place it in any folder (portable — creates `config.json` and `Storage\` next to itself).
-3. Run `Savero.exe` (run **as Administrator** when backing up or restoring paths inside `C:\Program Files\` or `HKLM`).
+- **🎮 Автосканер игр:** сам находит установленные игры (Steam, Epic Games, GOG, Microsoft Store и пользовательские папки) с помощью обновляемой базы [Ludusavi / PCGamingWiki](https://github.com/mtkennerly/ludusavi-manifest).
+- **🚀 Автопоиск настроек программ:** просто перетащите ярлык `.lnk` или `.exe` файл — Savero сам определит папки настроек в `AppData`, `Документах` и нужные ветки реестра.
+- **📦 Папки + ZIP-архивы:** копирует актуальное состояние в `Storage\Games` и `Storage\Apps`, а также упаковывает снимки в `Storage\Archives\Backup_*.zip` с автоочисткой старых архивов.
+- **🛡️ Безопасный режим (`Only Constructive`):** не перезатирает уже существующий бэкап, если исходные файлы на диске были случайно удалены.
+- **🔄 Умное восстановление:** при переносе на чистую Windows автоматически подстраивает `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, буквы дисков и перенаправления, а также генерирует `ВОССТАНОВИТЬ_ВРУЧНУЮ.bat` и `ИНСТРУКЦИЯ_КУДА_КИДАТЬ.txt` в каждом бэкапе.
+- **☁️ Облачная синхронизация:** встроенная поддержка **Rclone** для автоматической выгрузки бэкапов в Google Drive, OneDrive, MEGA, S3 и другие облака.
+- **🎨 Современный интерфейс:** тёмная и светлая темы, анимированный фон созвездий, русский и английский языки.
 
-### Build from Source
-No Visual Studio required — uses the built-in Windows C# compiler (`csc.exe`):
+---
+
+<h2><code> БЫСТРЫЙ СТАРТ </code></h2>
+
+1. Скачайте готовый **`Savero.exe`** со страницы **[Releases](https://github.com/triediee/Savero/releases/latest)**.
+2. Положите его в любую папку (программа портативная — рядом автоматически появятся `config.json` и папка `Storage\`).
+3. Запустите **`Savero.exe`**.
+   > Для резервного копирования или восстановления путей внутри `C:\Program Files\` и системных веток реестра `HKLM` запускайте программу **от имени администратора**.
+
+---
+
+<h2><code> ПОДРОБНОСТИ И СБОРКА ИЗ ИСХОДНИКОВ </code></h2>
+
+<details>
+<summary><em><code> Нажмите, чтобы раскрыть инструкцию по сборке и структуре проекта </code></em></summary>
+
+### Сборка без Visual Studio
+Проект собирается встроенным в любую Windows 10/11 компилятором C# (`csc.exe` из `.NET Framework 4.0`):
+
 ```bat
 _source\build_csc.bat
 ```
-or with PowerShell:
+
+Либо через PowerShell:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File _source\build.ps1
 ```
 
+### Структура репозитория
+- `_source/` — весь исходный код на C# / WPF, локализация (`RU` / `EN`), иконки и скрипты сборки
+- `_source/Install_Auto_Tasks.bat` — настройка автозапуска бэкапов через Планировщик задач Windows
+- `assets/` — графика и баннер репозитория
+
+</details>
+
 ---
 
-## Русский
-
-**Savero** — лёгкая портативная утилита для Windows (нативный C# / WPF на .NET Framework 4.x, без установки и сторонних библиотек) для резервного копирования и восстановления сохранений игр, настроек программ и веток реестра.
-
-### Основные возможности
-- **Сканер игр:** автоматически находит установленные игры (Steam, Epic, GOG, Microsoft Store и пользовательские папки) по базе [Ludusavi / PCGamingWiki](https://github.com/mtkennerly/ludusavi-manifest).
-- **Автопоиск программ:** перетащите ярлык `.lnk` или `.exe` — Savero сам найдёт папки настроек в `AppData`, `Документах` и ветки реестра.
-- **Локальные бэкапы и ZIP-архивы:** копирование в `Storage\Games` / `Storage\Apps` и упаковка в `Storage\Archives\Backup_*.zip` с автоочисткой старых архивов.
-- **Защита от случайного удаления (`onlyConstructive`):** сохраняет существующий бэкап, если исходные файлы на диске пропали.
-- **Умное восстановление:** при переносе на новую Windows автоматически подстраивает `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, буквы дисков и перенаправления, а также создаёт `.bat`-скрипт для ручного восстановления.
-- **Облачная синхронизация:** поддержка **Rclone** для выгрузки бэкапов в облако.
-- **Два языка и две темы:** интерфейс на русском и английском, тёмная и светлая темы.
-
-### Быстрый старт
-1. Скачайте `Savero.exe` из раздела [Releases](../../releases).
-2. Положите в любую удобную папку (программа портативная — сама создаст `config.json` и `Storage\`).
-3. Запускайте `Savero.exe` (для бэкапа и восстановления путей в `C:\Program Files\` запускайте **от имени администратора**).
-
-### Сборка из исходников
-Visual Studio не требуется — используется встроенный в Windows компилятор `csc.exe`:
-```bat
-_source\build_csc.bat
-```
-или через PowerShell:
-```powershell
-powershell -ExecutionPolicy Bypass -File _source\build.ps1
-```
+<div align="center">
+  <sub>Сделано на чистом C# / WPF • <a href="LICENSE">MIT License</a></sub>
+</div>
