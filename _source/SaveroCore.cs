@@ -1500,7 +1500,7 @@ namespace SaveroApp
             return list;
         }
 
-        public const string DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/reonsyy/Savero/main/data/manifest.yaml";
+        public const string DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/reonsyy/ClearCore/main/data/manifest.yaml";
         public const string MANIFEST_URL = DEFAULT_MANIFEST_URL;
 
         public static string GetManifestFilePath()
@@ -4093,7 +4093,7 @@ namespace SaveroApp
     public static class UpdateManager
     {
         public const string CURRENT_VERSION = "1.0.0";
-        public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/Savero/releases/latest";
+        public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
 
         public static AppUpdateInfo CheckForUpdates()
         {
@@ -4124,7 +4124,7 @@ namespace SaveroApp
                     string tag = data.ContainsKey("tag_name") ? Convert.ToString(data["tag_name"]) : "";
                     string cleanRemote = tag.Trim().TrimStart('v', 'V');
                     res.LatestVersion = cleanRemote;
-                    res.ReleaseUrl = data.ContainsKey("html_url") ? Convert.ToString(data["html_url"]) : "https://github.com/reonsyy/Savero/releases/latest";
+                    res.ReleaseUrl = data.ContainsKey("html_url") ? Convert.ToString(data["html_url"]) : "https://github.com/reonsyy/ClearCore/releases/latest";
 
                     if (data.ContainsKey("assets") && data["assets"] is object[])
                     {
