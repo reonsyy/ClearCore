@@ -1263,6 +1263,8 @@ namespace SaveroApp
                         cfg.wallpaperBlur = Math.Max(0, Math.Min(30, cfg.wallpaperBlur));
                         if (!json.Contains("\"wallpaperSmoothFade\"")) cfg.wallpaperSmoothFade = true;
                         if (string.IsNullOrEmpty(cfg.backupFormat)) cfg.backupFormat = "both";
+                        if (string.IsNullOrEmpty(cfg.manifestUrl) || cfg.manifestUrl.IndexOf("reonsyy/Savero", StringComparison.OrdinalIgnoreCase) >= 0)
+                            cfg.manifestUrl = DEFAULT_MANIFEST_URL;
                         if (cfg.roots == null || cfg.roots.Count == 0)
                         {
                             cfg.roots = DetectDefaultRoots();
