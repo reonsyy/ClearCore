@@ -3,12 +3,14 @@ $wpf = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $net = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
 $srcDir = $PSScriptRoot
 $parentDir = Split-Path $srcDir -Parent
-$outExe = (Join-Path $parentDir "Savero.exe")
+$outExe = (Join-Path $parentDir "ClearCore.exe")
 
-Get-Process Savero -ErrorAction SilentlyContinue | Stop-Process -Force
-# Ensure legacy Backuper.exe is removed
-$legacyExe = Join-Path $parentDir "Backuper.exe"
-if (Test-Path $legacyExe) { Remove-Item $legacyExe -Force }
+Get-Process ClearCore, Savero -ErrorAction SilentlyContinue | Stop-Process -Force
+# Ensure legacy Backuper.exe / Savero.exe are removed
+foreach ($legacyName in @("Backuper.exe", "Savero.exe")) {
+    $legacyExe = Join-Path $parentDir $legacyName
+    if (Test-Path $legacyExe) { Remove-Item $legacyExe -Force }
+}
 
 $refs = @(
     "/r:$net\System.dll",
@@ -45,7 +47,7 @@ $srcs = (Get-ChildItem -Path $srcDir -Filter "*.cs" | Where-Object { $_.Name -no
 
 & $csc /target:winexe /debug- /optimize+ /platform:anycpu /out:$outExe $iconFlag $resFlags $refs $srcs
 if ($LASTEXITCODE -eq 0) {
-    Write-Host "Savero.exe built successfully (Standalone pure native engine)!" -ForegroundColor Green
+    Write-Host "ClearCore.exe built successfully (Standalone pure native engine)!" -ForegroundColor Green
 } else {
     Write-Host "Build failed with exit code $LASTEXITCODE" -ForegroundColor Red
 }

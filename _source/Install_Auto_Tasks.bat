@@ -1,10 +1,10 @@
 @echo off
 echo ========================================================
-echo  Installing Savero Startup and Shutdown Tasks...
+echo  Installing ClearCore Startup and Shutdown Tasks...
 echo ========================================================
 
-set "EXE_PATH=%~dp0..\Savero.exe"
-if not exist "%EXE_PATH%" set "EXE_PATH=%~dp0Savero.exe"
+set "EXE_PATH=%~dp0..\ClearCore.exe"
+if not exist "%EXE_PATH%" set "EXE_PATH=%~dp0ClearCore.exe"
 
 schtasks.exe /create /tn "Savero_Startup" /tr "\"%EXE_PATH%\" --silent" /sc onlogon /rl highest /f
 schtasks.exe /create /tn "Savero_Shutdown" /tr "\"%EXE_PATH%\" --silent" /sc onevent /ec System /mo "*[System[(EventID=1074)]]" /rl highest /f
