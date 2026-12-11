@@ -25,7 +25,7 @@
 
 <h2><code> KEY FEATURES </code></h2>
 
-- **🎮 Game Save Scanner:** Automatically detects installed games across Steam, Epic Games, GOG, Microsoft Store, and custom folders using the [Ludusavi / PCGamingWiki](https://github.com/mtkennerly/ludusavi-manifest) database.
+- **🎮 Game Save Scanner:** Automatically detects installed games across Steam, Epic Games, GOG, Microsoft Store, and custom folders using the [PCGamingWiki](https://www.pcgamingwiki.com/) database.
 - **🚀 App Auto-Discovery:** Drag & drop any `.lnk` shortcut or `.exe` — Savero automatically locates its `AppData`, `Documents`, and Registry settings.
 - **📦 Folders + ZIP Archives:** Mirrors active items into `Storage\Games` and `Storage\Apps`, and creates compressed snapshots in `Storage\Archives\Backup_*.zip` with automatic rotation.
 - **🛡️ Safe "Constructive" Mode:** Protects existing backups from being overwritten if source files on disk are accidentally deleted.
