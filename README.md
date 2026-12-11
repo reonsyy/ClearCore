@@ -4,14 +4,14 @@
 
 # SAVERO — Резервные копии игр, программ и реестра
 
-[![Release](https://img.shields.io/github/v/release/triediee/Savero?style=flat-square&color=6366f1&label=Release)](https://github.com/triediee/Savero/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/triediee/Savero/total?style=flat-square&color=0ea5e9&label=Downloads)](https://github.com/triediee/Savero/releases)
-[![Stars](https://img.shields.io/github/stars/triediee/Savero?style=flat-square&color=f59e0b)](https://github.com/triediee/Savero/stargazers)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows&logoColor=white)](https://github.com/triediee/Savero/releases/latest)
-[![License](https://img.shields.io/github/license/triediee/Savero?style=flat-square&color=10b981)](LICENSE)
-[![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/triediee/Savero)
+[![Release](https://img.shields.io/github/v/release/reonsyy/Savero?style=flat-square&color=6366f1&label=Release)](https://github.com/reonsyy/Savero/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/reonsyy/Savero/total?style=flat-square&color=0ea5e9&label=Downloads)](https://github.com/reonsyy/Savero/releases)
+[![Stars](https://img.shields.io/github/stars/reonsyy/Savero?style=flat-square&color=f59e0b)](https://github.com/reonsyy/Savero/stargazers)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
+[![License](https://img.shields.io/github/license/reonsyy/Savero?style=flat-square&color=10b981)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/reonsyy/Savero)
 
-[![Скачать Savero.exe](https://img.shields.io/badge/Download-Savero.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/triediee/Savero/releases/latest)
+[![Скачать Savero.exe](https://img.shields.io/badge/Download-Savero.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/Savero/releases/latest)
 
 **🌐 Язык: [Русский](README.md) | 🌐 Language: [English](README.EN.md)**
 
@@ -37,7 +37,7 @@
 
 <h2><code> БЫСТРЫЙ СТАРТ </code></h2>
 
-1. Скачайте готовый **`Savero.exe`** со страницы **[Releases](https://github.com/triediee/Savero/releases/latest)**.
+1. Скачайте готовый **`Savero.exe`** со страницы **[Releases](https://github.com/reonsyy/Savero/releases/latest)**.
 2. Положите его в любую папку (программа портативная — рядом автоматически появятся `config.json` и папка `Storage\`).
 3. Запустите **`Savero.exe`**.
    > Для резервного копирования или восстановления путей внутри `C:\Program Files\` и системных веток реестра `HKLM` запускайте программу **от имени администратора**.
