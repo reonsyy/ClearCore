@@ -91,6 +91,7 @@ namespace SaveroApp
         private Button _modeDarkBtn;
         private Button _modeSystemBtn;
         private ComboBox _themePresetCombo;
+        private TextBlock _cleanDaylightHintText;
         private Button _accentSwatchBtn;
         private Button _bgSwatchBtn;
         private Button _textSwatchBtn;
@@ -2276,7 +2277,49 @@ namespace SaveroApp
                 }
             };
             _comboBoxes.Add(_themePresetCombo);
-            visStack.Children.Add(CreateAppearanceRow("ThemePresetLabel", _themePresetCombo, true));
+
+            var themeRowBorder = new Border
+            {
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 12, 0, 12)
+            };
+            _appearanceRows.Add(themeRowBorder);
+            var themeRowGrid = new Grid();
+            themeRowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            themeRowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            themeRowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var themeLbl = CreateLabel("ThemePresetLabel");
+            themeLbl.FontWeight = FontWeights.SemiBold;
+            themeLbl.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(themeLbl, 0);
+            themeRowGrid.Children.Add(themeLbl);
+
+            _cleanDaylightHintText = new TextBlock
+            {
+                Text = I18n.T("CleanDaylightContrastHint"),
+                FontSize = 12.5,
+                FontStyle = FontStyles.Italic,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(12, 0, 12, 0),
+                Visibility = string.Equals(_config.themePreset, "Clean Daylight", StringComparison.OrdinalIgnoreCase)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed
+            };
+            _locTextBlocks.Add(new Tuple<TextBlock, string>(_cleanDaylightHintText, "CleanDaylightContrastHint"));
+            _appearanceMutedTexts.Add(_cleanDaylightHintText);
+            Grid.SetColumn(_cleanDaylightHintText, 1);
+            themeRowGrid.Children.Add(_cleanDaylightHintText);
+
+            _themePresetCombo.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(_themePresetCombo, 2);
+            themeRowGrid.Children.Add(_themePresetCombo);
+
+            themeRowBorder.Child = themeRowGrid;
+            visStack.Children.Add(themeRowBorder);
 
             // 3. Accent Color Swatch Pill
             _accentSwatchBtn = CreateColorSwatchButton(_config.accentColor, (hex) =>
@@ -2911,6 +2954,12 @@ namespace SaveroApp
             try
             {
                 SelectThemePresetInCombo();
+                if (_cleanDaylightHintText != null)
+                {
+                    _cleanDaylightHintText.Visibility = string.Equals(_config.themePreset, "Clean Daylight", StringComparison.OrdinalIgnoreCase)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+                }
                 UpdateSwatchAppearance(_accentSwatchBtn, _config.accentColor);
                 UpdateSwatchAppearance(_bgSwatchBtn, _config.backgroundColor);
                 UpdateSwatchAppearance(_textSwatchBtn, _config.textColor);
