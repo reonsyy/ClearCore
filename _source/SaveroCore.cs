@@ -597,7 +597,7 @@ namespace SaveroApp
                         {
                             cfg.roots = DetectDefaultRoots();
                         }
-                        if (string.IsNullOrWhiteSpace(cfg.manifestUrl))
+                        if (string.IsNullOrWhiteSpace(cfg.manifestUrl) || cfg.manifestUrl.IndexOf("mtkennerly/", StringComparison.OrdinalIgnoreCase) >= 0)
                             cfg.manifestUrl = DEFAULT_MANIFEST_URL;
                         if (string.IsNullOrEmpty(cfg.manifestLastChecked))
                             cfg.manifestLastChecked = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
