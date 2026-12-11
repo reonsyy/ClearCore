@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Button = System.Windows.Controls.Button;
+using ComboBox = System.Windows.Controls.ComboBox;
 using Cursors = System.Windows.Input.Cursors;
 using DragDropEffects = System.Windows.DragDropEffects;
 using DragEventArgs = System.Windows.DragEventArgs;
@@ -25,6 +26,7 @@ namespace SaveroApp
     {
         private AppConfig _config;
         private TextBox _nameBox;
+        private ComboBox _typeCombo;
         private TextBox _pathsBox;
         private TextBox _registryBox;
         private TextBox _descBox;
@@ -38,7 +40,7 @@ namespace SaveroApp
 
             WindowHelper.ApplyTitleBarTheme(this, !isLight);
 
-            Title = I18n.CurrentLanguage == "en" ? "Add Programs • Auto-Detection" : "Добавить программы • Автопоиск настроек";
+            Title = I18n.CurrentLanguage == "en" ? "Add Item • Auto-Detect & Custom" : "Добавить элемент • Автопоиск и свой путь";
             Width = 690;
             Height = 730;
             MinWidth = 550;
@@ -101,7 +103,7 @@ namespace SaveroApp
             };
             var titleTb = new TextBlock
             {
-                Text = I18n.CurrentLanguage == "en" ? "Auto-Detect Program Saves & Settings" : "Автопоиск данных и настроек программы",
+                Text = I18n.CurrentLanguage == "en" ? "Add Program, Game, or Custom Path" : "Добавить программу, игру или свой путь",
                 FontSize = 16,
                 FontWeight = FontWeights.Bold,
                 Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : new SolidColorBrush(Color.FromRgb(248, 250, 252))
@@ -111,8 +113,8 @@ namespace SaveroApp
             var subTb = new TextBlock
             {
                 Text = I18n.CurrentLanguage == "en"
-                    ? "Drag and drop a desktop shortcut (.lnk) or .exe file — Savero will find AppData & registry keys automatically"
-                    : "Перетащите сюда ярлык с рабочего стола или .exe — программа сама определит папки в AppData и ветки реестра",
+                    ? "Drag & drop a shortcut (.lnk) or .exe for auto-detection, or specify any folder, file, or registry key manually below"
+                    : "Перетащите ярлык (.lnk) или .exe для автопоиска — либо просто заполните нужные пути и ветки реестра вручную ниже",
                 FontSize = 12,
                 Foreground = isLight ? new SolidColorBrush(Color.FromRgb(100, 116, 139)) : new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 Margin = new Thickness(0, 3, 0, 0),
@@ -215,9 +217,23 @@ namespace SaveroApp
             formStack.Children.Add(_statusCard);
 
             // Form inputs
-            formStack.Children.Add(CreateFormLabel(I18n.CurrentLanguage == "en" ? "Program name:" : "Название программы:", isLight));
+            formStack.Children.Add(CreateFormLabel(I18n.CurrentLanguage == "en" ? "Name (program or game):" : "Название программы или игры:", isLight));
             _nameBox = CreateDarkTextBox(isLight);
             formStack.Children.Add(_nameBox);
+
+            formStack.Children.Add(CreateFormLabel(I18n.CurrentLanguage == "en" ? "Category:" : "Тип элемента:", isLight));
+            _typeCombo = new ComboBox
+            {
+                FontSize = 13.5,
+                Margin = new Thickness(0, 0, 0, 10),
+                Padding = new Thickness(8, 6, 8, 6),
+                Background = isLight ? new SolidColorBrush(Color.FromRgb(248, 250, 252)) : new SolidColorBrush(Color.FromRgb(22, 31, 46)),
+                Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White
+            };
+            _typeCombo.Items.Add(I18n.CurrentLanguage == "en" ? "💻 App (Program)" : "💻 Программа (App)");
+            _typeCombo.Items.Add(I18n.CurrentLanguage == "en" ? "🎮 Game" : "🎮 Игра (Game)");
+            _typeCombo.SelectedIndex = 0;
+            formStack.Children.Add(_typeCombo);
 
             formStack.Children.Add(CreateFormLabel(I18n.CurrentLanguage == "en" ? "Description (optional):" : "Описание (необязательно):", isLight));
             _descBox = CreateDarkTextBox(isLight);
@@ -292,7 +308,7 @@ namespace SaveroApp
 
             var btnAdd = new Button
             {
-                Content = I18n.CurrentLanguage == "en" ? "💾 Add to Backup List" : "💾 Добавить программу в бэкап",
+                Content = I18n.CurrentLanguage == "en" ? "💾 Add to Backup List" : "💾 Добавить в бэкап",
                 Width = 230,
                 Height = 36,
                 Cursor = Cursors.Hand,
@@ -344,6 +360,8 @@ namespace SaveroApp
                     if (res != null)
                     {
                         if (!string.IsNullOrEmpty(res.SuggestedName)) _nameBox.Text = res.SuggestedName;
+                        if (res.SuggestedType == "Game") _typeCombo.SelectedIndex = 1;
+                        else _typeCombo.SelectedIndex = 0;
                         if (!string.IsNullOrEmpty(res.SuggestedDescription)) _descBox.Text = res.SuggestedDescription;
                         if (res.Paths != null && res.Paths.Count > 0)
                         {
@@ -424,7 +442,7 @@ namespace SaveroApp
             string name = _nameBox.Text.Trim();
             if (string.IsNullOrEmpty(name))
             {
-                MessageBox.Show(I18n.CurrentLanguage == "en" ? "Please enter a program name!" : "Пожалуйста, укажите название программы!", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(I18n.CurrentLanguage == "en" ? "Please enter a name!" : "Пожалуйста, укажите название!", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -448,7 +466,7 @@ namespace SaveroApp
             {
                 id = BackupEngine.SanitizeFileName(name).ToLower().Replace(' ', '_'),
                 name = name,
-                type = "App",
+                type = _typeCombo.SelectedIndex == 1 ? "Game" : "App",
                 description = _descBox.Text.Trim(),
                 paths = paths,
                 registryKeys = regKeys,

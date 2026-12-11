@@ -33,10 +33,9 @@ namespace SaveroApp
         private ScrollViewer _otherView;
         private string _activeTab = "BACKUP";
 
-        // Navigation tab buttons (All 8 pills in unified header)
+        // Navigation tab buttons (All 7 pills in unified header)
         private Button _tabBtnScanner;
         private Button _tabBtnAddProgram;
-        private Button _tabBtnCustomGame;
         private Button _tabBtnBackup;
         private Button _btnBackupNow;
         private Button _tabBtnRestore;
@@ -311,7 +310,6 @@ namespace SaveroApp
 
             _tabBtnScanner = CreateNavPill("TabScanner", "SCANNER");
             _tabBtnAddProgram = CreateNavPill("TabAddProgram", "ADD_PROGRAM");
-            _tabBtnCustomGame = CreateNavPill("TabCustomGame", "CUSTOM_GAME");
             _tabBtnBackup = CreateNavPill("TabBackup", "BACKUP");
             _btnBackupNow = CreateNavPill("BtnBackupNow", "BACKUP_NOW");
             _tabBtnRestore = CreateNavPill("TabRestore", "RESTORE");
@@ -320,7 +318,6 @@ namespace SaveroApp
 
             tabsPanel.Children.Add(_tabBtnScanner);
             tabsPanel.Children.Add(_tabBtnAddProgram);
-            tabsPanel.Children.Add(_tabBtnCustomGame);
             tabsPanel.Children.Add(_tabBtnBackup);
             tabsPanel.Children.Add(_btnBackupNow);
             tabsPanel.Children.Add(_tabBtnRestore);
@@ -425,10 +422,6 @@ namespace SaveroApp
                 else if (target == "RESTORE")
                 {
                     OpenRestoreDialog();
-                }
-                else if (target == "CUSTOM_GAME")
-                {
-                    OpenAddDialog();
                 }
                 else if (target == "ADD_PROGRAM")
                 {
@@ -1872,7 +1865,6 @@ namespace SaveroApp
             if (_btnOpenStorage != null) _btnOpenStorage.ToolTip = I18n.T("BtnOpenStorageTip");
             if (_tabBtnRestore != null) _tabBtnRestore.ToolTip = I18n.T("TabRestoreTip");
             if (_tabBtnAddProgram != null) _tabBtnAddProgram.ToolTip = I18n.T("TabAddProgramTip");
-            if (_tabBtnCustomGame != null) _tabBtnCustomGame.ToolTip = I18n.T("TabCustomGameTip");
             if (_tabBtnScanner != null) _tabBtnScanner.ToolTip = I18n.T("TabScannerTip");
             if (_tabBtnOther != null) _tabBtnOther.ToolTip = I18n.T("TabOtherTip");
 
@@ -2319,7 +2311,6 @@ namespace SaveroApp
             if (_btnOpenStorage != null) { _btnOpenStorage.Background = inactiveBg; _btnOpenStorage.Foreground = inactiveFg; }
             if (_tabBtnRestore != null) { _tabBtnRestore.Background = inactiveBg; _tabBtnRestore.Foreground = inactiveFg; }
             if (_tabBtnAddProgram != null) { _tabBtnAddProgram.Background = inactiveBg; _tabBtnAddProgram.Foreground = inactiveFg; }
-            if (_tabBtnCustomGame != null) { _tabBtnCustomGame.Background = inactiveBg; _tabBtnCustomGame.Foreground = inactiveFg; }
             if (_tabBtnScanner != null) { _tabBtnScanner.Background = inactiveBg; _tabBtnScanner.Foreground = inactiveFg; }
         }
 
