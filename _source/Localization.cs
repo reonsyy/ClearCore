@@ -26,7 +26,7 @@ namespace SaveroApp
                     { "BtnBackupNow", "4. СОЗДАТЬ БЭКАП" },
                     { "TabRestore", "5. ВОССТАНОВЛЕНИЕ" },
                     { "BtnOpenStorage", "6. ПАПКА БЭКАПОВ" },
-                    { "TabOther", "7. НАСТРОЙКИ" },
+                    { "TabOther", "НАСТРОЙКИ" },
 
                     { "BtnAddCustom", "➕ Добавить элемент" },
                     { "BtnRestore", "🔄 Восстановить..." },
@@ -38,7 +38,7 @@ namespace SaveroApp
                     { "BtnBackupNowTip", "4. Запустить создание резервной копии всех отмеченных игр и программ прямо сейчас" },
                     { "TabRestoreTip", "5. Восстановить сохранения игр и настройки программ из резервной копии" },
                     { "BtnOpenStorageTip", "6. Открыть папку на диске, где хранятся созданные бэкапы и архивы" },
-                    { "TabOtherTip", "7. Параметры приложения, расписание, облако и фильтры" },
+                    { "TabOtherTip", "Параметры приложения, расписание, облако и фильтры" },
                     { "TrackedItemsHeader", "Ваши игры и программы:" },
 
                     { "FilterAll", "Все" },
@@ -205,7 +205,7 @@ namespace SaveroApp
                     { "BtnBackupNow", "4. BACKUP NOW" },
                     { "TabRestore", "5. RESTORE" },
                     { "BtnOpenStorage", "6. BACKUP FOLDER" },
-                    { "TabOther", "7. SETTINGS" },
+                    { "TabOther", "SETTINGS" },
 
                     { "BtnAddCustom", "➕ Add Item" },
                     { "BtnRestore", "🔄 Restore..." },
@@ -217,7 +217,7 @@ namespace SaveroApp
                     { "BtnBackupNowTip", "4. Create a fresh backup of all selected games and apps now" },
                     { "TabRestoreTip", "5. Restore game saves, configs, and registry from backups" },
                     { "BtnOpenStorageTip", "6. Open backup storage folder in Windows Explorer" },
-                    { "TabOtherTip", "7. Application settings: archives, autostart, cloud sync, exclusions, and roots" },
+                    { "TabOtherTip", "Application settings: archives, autostart, cloud sync, exclusions, and roots" },
                     { "TrackedItemsHeader", "Your tracked games and apps:" },
 
                     { "FilterAll", "All" },

@@ -208,58 +208,15 @@ namespace SaveroApp
                 Background = new SolidColorBrush(Color.FromRgb(24, 27, 38)), // #181B26
                 BorderBrush = new SolidColorBrush(Color.FromRgb(45, 50, 70)),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(28, 14, 28, 14)
+                Padding = new Thickness(28, 10, 28, 12)
             };
 
             var headerStack = new StackPanel { Orientation = Orientation.Vertical };
 
-            // Row 0: Title on Left, Stats on Right
+            // Row 0: Stats on Right (clean header without duplicate logo/title)
             var titleAndStatsGrid = new Grid();
-            titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Left: Title
-            titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Middle: Space
+            titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Left spacer
             titleAndStatsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right: Stats
-
-            // Left: Title Box
-            var titleBox = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center };
-            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-
-            _appLogoIcon = BuildAppLogoVisual(_config.theme == "light");
-            _appLogoIcon.Margin = new Thickness(0, 0, 10, 0); // Perfectly centered with SAVERO text
-            _appLogoIcon.VerticalAlignment = VerticalAlignment.Center;
-            titleRow.Children.Add(_appLogoIcon);
-
-            _appTitleText = new TextBlock
-            {
-                Text = "SAVERO",
-                FontSize = 22,
-                FontWeight = FontWeights.Bold,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            // Gradient text: sky blue → violet matching the app icon
-            var titleGradient = new LinearGradientBrush
-            {
-                StartPoint = new Point(0, 0.5),
-                EndPoint = new Point(1, 0.5)
-            };
-            titleGradient.GradientStops.Add(new GradientStop(Color.FromRgb(96, 165, 250), 0.0));   // Sky Blue #60A5FA
-            titleGradient.GradientStops.Add(new GradientStop(Color.FromRgb(167, 139, 250), 0.5));  // Violet #A78BFA
-            titleGradient.GradientStops.Add(new GradientStop(Color.FromRgb(139, 92, 246), 1.0));   // Purple #8B5CF6
-            titleGradient.Freeze();
-            _appTitleText.Foreground = titleGradient;
-            titleRow.Children.Add(_appTitleText);
-            titleBox.Children.Add(titleRow);
-
-            _appSubtitleText = new TextBlock
-            {
-                Text = I18n.T("AppSubtitle"),
-                ToolTip = I18n.T("AppSubtitle"),
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
-                Margin = new Thickness(42, 1, 0, 0) // Left-aligned with SAVERO
-            };
-            titleBox.Children.Add(_appSubtitleText);
-            Grid.SetColumn(titleBox, 0);
-            titleAndStatsGrid.Children.Add(titleBox);
 
             // Right: Stats & Last Backup Info
             var statsBox = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -294,18 +251,18 @@ namespace SaveroApp
             };
             statsBox.Children.Add(_itemsCountText);
 
-            Grid.SetColumn(statsBox, 2);
+            Grid.SetColumn(statsBox, 1);
             titleAndStatsGrid.Children.Add(statsBox);
 
             headerStack.Children.Add(titleAndStatsGrid);
 
-            // Row 1: Centered Navigation Tabs (All 7 pills unified, responsive WrapPanel)
+            // Row 1: Centered Navigation Tabs (All 6 pills unified, responsive WrapPanel)
             var tabsPanel = new WrapPanel
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 10, 0, 0)
+                Margin = new Thickness(0, 6, 0, 0)
             };
 
             _tabBtnScanner = CreateNavPill("TabScanner", "SCANNER");
@@ -314,7 +271,6 @@ namespace SaveroApp
             _btnBackupNow = CreateNavPill("BtnBackupNow", "BACKUP_NOW");
             _tabBtnRestore = CreateNavPill("TabRestore", "RESTORE");
             _btnOpenStorage = CreateNavPill("BtnOpenStorage", "OPEN_STORAGE");
-            _tabBtnOther = CreateNavPill("TabOther", "OTHER");
 
             tabsPanel.Children.Add(_tabBtnScanner);
             tabsPanel.Children.Add(_tabBtnAddProgram);
@@ -322,7 +278,6 @@ namespace SaveroApp
             tabsPanel.Children.Add(_btnBackupNow);
             tabsPanel.Children.Add(_tabBtnRestore);
             tabsPanel.Children.Add(_btnOpenStorage);
-            tabsPanel.Children.Add(_tabBtnOther);
 
             headerStack.Children.Add(tabsPanel);
 
@@ -361,7 +316,89 @@ namespace SaveroApp
             Grid.SetRow(contentGrid, 2);
             mainGrid.Children.Add(contentGrid);
 
+            // ==========================================
+            // 3. FLOATING SETTINGS BUTTON (Bottom-Right)
+            // ==========================================
+            _tabBtnOther = CreateFloatingSettingsButton();
+            Grid.SetRow(_tabBtnOther, 2);
+            Panel.SetZIndex(_tabBtnOther, 50);
+            mainGrid.Children.Add(_tabBtnOther);
+
             Content = mainGrid;
+        }
+
+        private Button CreateFloatingSettingsButton()
+        {
+            var gearPath = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.67 19.18,11.36 19.14,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.35 18.99,5.27 18.77,5.35 L16.38,6.31 C15.88,5.93 15.35,5.61 14.76,5.37 L14.4,2.83 C14.36,2.6 14.16,2.44 13.92,2.44 L10.08,2.44 C9.84,2.44 9.64,2.6 9.6,2.83 L9.24,5.37 C8.65,5.61 8.12,5.94 7.62,6.31 L5.23,5.35 C5.01,5.27 4.76,5.35 4.64,5.55 L2.72,8.87 C2.6,9.08 2.66,9.34 2.84,9.48 L4.86,11.06 C4.82,11.36 4.8,11.68 4.8,12 C4.8,12.32 4.82,12.64 4.86,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.65 5.01,18.73 5.23,18.65 L7.62,17.69 C8.12,18.07 8.65,18.39 9.24,18.63 L9.6,21.17 C9.64,21.4 9.84,21.56 10.08,21.56 L13.92,21.56 C14.16,21.56 14.36,21.4 14.4,21.17 L14.76,18.63 C15.35,18.39 15.88,18.06 16.38,17.69 L18.77,18.65 C18.99,18.73 19.24,18.65 19.36,18.45 L21.28,15.13 C21.4,14.92 21.34,14.66 21.16,14.52 L19.14,12.94 Z M12,15.6 C10.01,15.6 8.4,13.99 8.4,12 C8.4,10.01 10.01,8.4 12,8.4 C13.99,8.4 15.6,10.01 15.6,12 C15.6,13.99 13.99,15.6 12,15.6 Z"),
+                Fill = new TemplateBindingExtension(Button.ForegroundProperty) != null ? Brushes.White : Brushes.White,
+                Stretch = Stretch.Uniform,
+                Width = 22,
+                Height = 22
+            };
+            // Bind icon fill to button Foreground via Viewbox/Path in ControlTemplate
+            var btn = new Button
+            {
+                Tag = "OTHER",
+                Width = 48,
+                Height = 48,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 22, 22),
+                Cursor = Cursors.Hand,
+                BorderThickness = new Thickness(1),
+                ToolTip = I18n.T("TabOtherTip"),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = Colors.Black,
+                    BlurRadius = 14,
+                    ShadowDepth = 3,
+                    Opacity = 0.45
+                }
+            };
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+            borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Button.BorderBrushProperty));
+            borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(24));
+
+            var vbFactory = new FrameworkElementFactory(typeof(Viewbox));
+            vbFactory.SetValue(Viewbox.WidthProperty, 22.0);
+            vbFactory.SetValue(Viewbox.HeightProperty, 22.0);
+            vbFactory.SetValue(Viewbox.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            vbFactory.SetValue(Viewbox.VerticalAlignmentProperty, VerticalAlignment.Center);
+
+            var pathFactory = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+            pathFactory.SetValue(System.Windows.Shapes.Path.DataProperty, gearPath.Data);
+            pathFactory.SetValue(System.Windows.Shapes.Path.FillProperty, new TemplateBindingExtension(Button.ForegroundProperty));
+            pathFactory.SetValue(System.Windows.Shapes.Path.StretchProperty, Stretch.Uniform);
+
+            vbFactory.AppendChild(pathFactory);
+            borderFactory.AppendChild(vbFactory);
+            tpl.VisualTree = borderFactory;
+            btn.Template = tpl;
+
+            btn.Click += (s, e) =>
+            {
+                SwitchTab(_activeTab == "OTHER" ? "BACKUP" : "OTHER");
+            };
+
+            btn.MouseEnter += (s, e) =>
+            {
+                if (_activeTab == "OTHER") return;
+                bool isLight = _config.theme == "light";
+                btn.Background = isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(49, 58, 86));
+                btn.Foreground = isLight ? new SolidColorBrush(Color.FromRgb(15, 23, 42)) : Brushes.White;
+            };
+            btn.MouseLeave += (s, e) =>
+            {
+                UpdateNavPillsTheme();
+            };
+
+            return btn;
         }
 
         // ==========================================
@@ -1914,16 +1951,16 @@ namespace SaveroApp
         {
             var grid = new Grid
             {
-                Width = 32,
-                Height = 32,
+                Width = 44,
+                Height = 44,
                 VerticalAlignment = VerticalAlignment.Center
             };
 
             var img = new Image
             {
                 Source = WindowHelper.GetAppIcon(),
-                Width = 32,
-                Height = 32,
+                Width = 44,
+                Height = 44,
                 Stretch = Stretch.Uniform
             };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
@@ -2304,7 +2341,12 @@ namespace SaveroApp
             _tabBtnBackup.Background = _activeTab == "BACKUP" ? activeBg : inactiveBg;
             _tabBtnBackup.Foreground = _activeTab == "BACKUP" ? Brushes.White : inactiveFg;
 
-            _tabBtnOther.Background = _activeTab == "OTHER" ? activeBg : inactiveBg;
+            _tabBtnOther.Background = _activeTab == "OTHER"
+                ? new SolidColorBrush(Color.FromRgb(99, 102, 241))
+                : (isLight ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : new SolidColorBrush(Color.FromRgb(30, 35, 52)));
+            _tabBtnOther.BorderBrush = _activeTab == "OTHER"
+                ? new SolidColorBrush(Color.FromRgb(129, 140, 248))
+                : (isLight ? new SolidColorBrush(Color.FromRgb(203, 213, 225)) : new SolidColorBrush(Color.FromRgb(55, 65, 90)));
             _tabBtnOther.Foreground = _activeTab == "OTHER" ? Brushes.White : inactiveFg;
 
             if (_btnBackupNow != null) { _btnBackupNow.Background = inactiveBg; _btnBackupNow.Foreground = inactiveFg; }
