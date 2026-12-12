@@ -295,13 +295,13 @@ namespace SaveroApp
             System.Windows.Media.Color accHoverBase = AppearanceHelper.AdjustColor(accent, isLight ? -18 : 22);
             System.Windows.Media.Color accLightBase = AppearanceHelper.AdjustColor(accent, isLight ? -30 : 42);
             System.Windows.Media.Color accCol = cfg.glassTheme
-                ? System.Windows.Media.Color.FromArgb(165, accent.R, accent.G, accent.B) : accent;
+                ? System.Windows.Media.Color.FromArgb(95, accent.R, accent.G, accent.B) : accent;
             System.Windows.Media.Color accHover = cfg.glassTheme
-                ? System.Windows.Media.Color.FromArgb(195, accHoverBase.R, accHoverBase.G, accHoverBase.B) : accHoverBase;
+                ? System.Windows.Media.Color.FromArgb(135, accHoverBase.R, accHoverBase.G, accHoverBase.B) : accHoverBase;
             System.Windows.Media.Color accLight = cfg.glassTheme
-                ? System.Windows.Media.Color.FromArgb(220, accLightBase.R, accLightBase.G, accLightBase.B) : accLightBase;
+                ? System.Windows.Media.Color.FromArgb(215, accLightBase.R, accLightBase.G, accLightBase.B) : accLightBase;
             System.Windows.Media.Color accSoft = System.Windows.Media.Color.FromArgb(isLight ? (byte)40 : (byte)52, accent.R, accent.G, accent.B);
-            System.Windows.Media.Color accBrd = System.Windows.Media.Color.FromArgb(cfg.glassTheme ? (byte)190 : (byte)165, accent.R, accent.G, accent.B);
+            System.Windows.Media.Color accBrd = System.Windows.Media.Color.FromArgb(cfg.glassTheme ? (byte)140 : (byte)165, accent.R, accent.G, accent.B);
 
             double aRatio = accCol.A / 255.0;
             System.Windows.Media.Color effectiveAccent = System.Windows.Media.Color.FromRgb(
@@ -4274,7 +4274,7 @@ namespace SaveroApp
 
     public static class UpdateManager
     {
-        public const string CURRENT_VERSION = "1.0.0";
+        public const string CURRENT_VERSION = "1.0.1";
         public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
 
         public static AppUpdateInfo CheckForUpdates()

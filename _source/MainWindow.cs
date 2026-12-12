@@ -4334,38 +4334,94 @@ namespace SaveroApp
 
             // Info Panel
             var infoPanel = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center };
-            var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
+            var titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
             titleRow.Children.Add(new TextBlock
             {
                 Text = item.name,
                 FontSize = 16.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = p.TextBrush
+                Foreground = p.TextBrush,
+                VerticalAlignment = VerticalAlignment.Center
             });
 
-            if (item.lastSize > 0)
+            var chevronPath = new System.Windows.Shapes.Path
             {
-                titleRow.Children.Add(new TextBlock
-                {
-                    Text = string.Format("  ({0:F2} KB)", item.lastSize / 1024.0),
-                    FontSize = 13,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = p.AccentLightBrush,
-                    VerticalAlignment = VerticalAlignment.Center
-                });
+                Data = Geometry.Parse("M2,4 L6,8 L10,4"),
+                Stroke = p.MutedTextBrush,
+                StrokeThickness = 1.8,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+                Width = 10,
+                Height = 10,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            var btnExpand = new Button
+            {
+                Content = chevronPath,
+                Width = 26,
+                Height = 26,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(0),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = I18n.CurrentLanguage == "en" ? "Show details" : "Показать подробности"
+            };
+            WindowHelper.RoundButton(btnExpand, 8);
+            btnExpand.MouseEnter += (s, e) => { btnExpand.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush"); chevronPath.Stroke = p.TextBrush; };
+            btnExpand.MouseLeave += (s, e) => { btnExpand.Background = Brushes.Transparent; chevronPath.Stroke = p.MutedTextBrush; };
+
+            var detailsPanel = new StackPanel
+            {
+                Orientation = Orientation.Vertical,
+                Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 6, 0, 0)
+            };
+
+            btnExpand.Click += (s, e) =>
+            {
+                bool expand = detailsPanel.Visibility == Visibility.Collapsed;
+                detailsPanel.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+                chevronPath.Data = Geometry.Parse(expand ? "M2,8 L6,4 L10,8" : "M2,4 L6,8 L10,4");
+            };
+
+            bool hasDetails = item.lastSize > 0
+                || !string.IsNullOrEmpty(item.description)
+                || (item.paths != null && item.paths.Count > 0)
+                || (item.registryKeys != null && item.registryKeys.Count > 0);
+            if (hasDetails)
+            {
+                titleRow.Children.Add(btnExpand);
             }
 
             infoPanel.Children.Add(titleRow);
 
+            if (item.lastSize > 0)
+            {
+                detailsPanel.Children.Add(new TextBlock
+                {
+                    Text = string.Format(I18n.CurrentLanguage == "en" ? "Size: {0:F2} KB" : "Размер: {0:F2} KB", item.lastSize / 1024.0),
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = p.AccentLightBrush,
+                    Margin = new Thickness(0, 0, 0, 2)
+                });
+            }
+
             if (!string.IsNullOrEmpty(item.description))
             {
-                infoPanel.Children.Add(new TextBlock
+                detailsPanel.Children.Add(new TextBlock
                 {
                     Text = item.description,
                     FontSize = 13,
                     Foreground = p.SubtleTextBrush,
-                    Margin = new Thickness(0, 3, 0, 0)
+                    Margin = new Thickness(0, 2, 0, 0)
                 });
             }
 
@@ -4375,7 +4431,7 @@ namespace SaveroApp
                 string pathPreview = string.Join("; ", item.paths.ToArray());
                 if (pathPreview.Length > 75) pathPreview = pathPreview.Substring(0, 72) + "...";
 
-                infoPanel.Children.Add(new TextBlock
+                detailsPanel.Children.Add(new TextBlock
                 {
                     Text = "📁 " + pathPreview,
                     FontSize = 11.5,
@@ -4391,7 +4447,7 @@ namespace SaveroApp
                 string regPreview = string.Join("; ", item.registryKeys.ToArray());
                 if (regPreview.Length > 75) regPreview = regPreview.Substring(0, 72) + "...";
 
-                infoPanel.Children.Add(new TextBlock
+                detailsPanel.Children.Add(new TextBlock
                 {
                     Text = "🔑 " + regPreview,
                     FontSize = 11.5,
@@ -4400,6 +4456,8 @@ namespace SaveroApp
                     ToolTip = string.Join(Environment.NewLine, item.registryKeys.ToArray())
                 });
             }
+
+            infoPanel.Children.Add(detailsPanel);
 
             Grid.SetColumn(infoPanel, 2);
             grid.Children.Add(infoPanel);
@@ -4414,12 +4472,14 @@ namespace SaveroApp
                 ToolTip = I18n.T("CardOpenBackupTip"),
                 Background = p.AccentSoftBrush,
                 Foreground = p.AccentLightBrush,
+                BorderBrush = p.AccentBorderBrush,
                 FontSize = 16.5,
                 Padding = new Thickness(14, 9, 14, 9),
                 Margin = new Thickness(0, 0, 10, 0),
-                BorderThickness = new Thickness(0),
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnBackupFolder, 12);
             btnBackupFolder.Click += (s, e) =>
             {
                 string storageRoot = BackupEngine.GetStorageRoot(_config);
@@ -4444,6 +4504,8 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+
+            WindowHelper.RoundButton(btnOpen, 12);
             btnOpen.Click += (s, e) =>
             {
                 if (item.paths != null && item.paths.Count > 0)
@@ -4468,12 +4530,24 @@ namespace SaveroApp
             {
                 Content = "🗑",
                 ToolTip = I18n.T("CardDeleteTip"),
-                Background = p.DangerSoftBrush,
-                Foreground = p.DangerBrush,
                 FontSize = 16.5,
                 Padding = new Thickness(14, 9, 14, 9),
-                BorderThickness = new Thickness(0),
+                BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
+            };
+            btnDelete.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+            btnDelete.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
+            btnDelete.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
+            WindowHelper.RoundButton(btnDelete, 12);
+            btnDelete.MouseEnter += (s, e) =>
+            {
+                btnDelete.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush");
+                btnDelete.SetResourceReference(Button.ForegroundProperty, "TextBrush");
+            };
+            btnDelete.MouseLeave += (s, e) =>
+            {
+                btnDelete.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+                btnDelete.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
             };
             btnDelete.Click += (s, e) =>
             {
@@ -5274,6 +5348,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+
             WindowHelper.RoundButton(btnCancel, 18);
             btnCancel.Click += (s, e) => DialogResult = false;
 
@@ -5349,6 +5424,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+
             WindowHelper.RoundButton(btnBrowseSrc, 14);
             btnBrowseSrc.Click += (s, e) =>
             {
@@ -5401,6 +5477,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+
             WindowHelper.RoundButton(btnBrowseDst, 14);
             btnBrowseDst.Click += (s, e) =>
             {
@@ -5464,6 +5541,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+
             WindowHelper.RoundButton(btnCancel, 18);
             btnCancel.Click += (s, e) => DialogResult = false;
 
