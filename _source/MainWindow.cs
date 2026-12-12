@@ -536,7 +536,7 @@ namespace SaveroApp
                 Height = 64,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 6, -2),
+                Margin = new Thickness(0, 0, 2, -6),
                 Cursor = Cursors.Hand,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
@@ -589,8 +589,8 @@ namespace SaveroApp
                 var img = new Image
                 {
                     Source = bmp,
-                    Width = 56,
-                    Height = 56,
+                    Width = 64,
+                    Height = 64,
                     Stretch = Stretch.Uniform,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
@@ -612,8 +612,8 @@ namespace SaveroApp
 
                 var shimmerRect = new System.Windows.Shapes.Rectangle
                 {
-                    Width = 56,
-                    Height = 56,
+                    Width = 64,
+                    Height = 64,
                     Fill = shimmerBrush,
                     IsHitTestVisible = false,
                     OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform }
