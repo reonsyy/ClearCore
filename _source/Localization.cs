@@ -94,6 +94,7 @@ namespace SaveroApp
                     { "AutoStartup", "Автоматический бэкап при входе в Windows" },
                     { "AutoShutdown", "Автоматический бэкап перед выключением ПК" },
                     { "OnlyConstructive", "Защита: не делать бэкап, если сейвы на диске были удалены" },
+                    { "LightModsMode", "Лёгкий режим для модов (.pw.toml — докачивать по сети)" },
                     { "StoragePathLabel", "Куда сохранять бэкапы (папка на диске):" },
                     { "BtnBrowse", "Обзор..." },
 
@@ -179,6 +180,7 @@ namespace SaveroApp
                     { "AutoStartupDesc", "Автоматически выполнять быстрое резервное копирование при входе пользователя в Windows." },
                     { "AutoShutdownDesc", "Автоматически сохранять свежие копии сохранений перед выключением или перезагрузкой компьютера." },
                     { "OnlyConstructiveDesc", "Безопасный режим: отменять создание бэкапа, если на диске файлы сохранений были удалены, чтобы случайно не перезаписать исправную копию пустыми данными." },
+                    { "LightModsModeDesc", "Экономия места для сборок с .index\\*.pw.toml: не архивировать .jar/.zip моды, у которых есть ссылка download.url (автоматически докачаются при восстановлении). Все ручные моды копируются целиком." },
                     { "ChkSyncCloudOnBackupDesc", "Автоматически отправлять созданные бэкапы в настроенное облачное хранилище (Rclone) сразу после завершения локального бэкапа." },
                     { "ReverseRedirectsDesc", "При восстановлении на другом компьютере применять правила перенаправления путей в обратном порядке." },
                     { "CardChkDesc", "Включить или отключить создание резервной копии для этого элемента." },
@@ -321,6 +323,7 @@ namespace SaveroApp
                     { "AutoStartup", "Automatic backup on Windows logon" },
                     { "AutoShutdown", "Automatic backup before PC shutdown" },
                     { "OnlyConstructive", "Protection: skip backup if local saves were deleted" },
+                    { "LightModsMode", "Light mode for mods (.pw.toml — re-download on restore)" },
                     { "StoragePathLabel", "Where to store backups (folder on disk):" },
                     { "BtnBrowse", "Browse..." },
 
@@ -406,6 +409,7 @@ namespace SaveroApp
                     { "AutoStartupDesc", "Automatically execute a quick silent backup when user logs into Windows." },
                     { "AutoShutdownDesc", "Automatically backup all game saves when the computer shuts down or restarts." },
                     { "OnlyConstructiveDesc", "Data loss protection: skip backup if local save files were removed, preventing overwriting good backups with missing data." },
+                    { "LightModsModeDesc", "Space saver for modpacks using .index\\*.pw.toml: skip .jar/.zip mods with a valid download.url (auto-downloaded with hash check on restore). Manual mods are always copied in full." },
                     { "ChkSyncCloudOnBackupDesc", "Automatically upload backups to configured Rclone cloud storage right after local backup finishes." },
                     { "ReverseRedirectsDesc", "Apply path redirect rules in reverse when restoring saves on a different machine." },
                     { "CardChkDesc", "Enable or disable backup for this item." },

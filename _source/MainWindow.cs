@@ -142,6 +142,7 @@ namespace SaveroApp
         private CheckBox _chkStartup;
         private CheckBox _chkShutdown;
         private CheckBox _chkOnlyConstructive;
+        private CheckBox _chkLightModsMode;
         private TextBox _storagePathBox;
 
         private TextBox _manifestUrlBox;
@@ -1450,6 +1451,11 @@ namespace SaveroApp
             _chkOnlyConstructive.Margin = new Thickness(0, 8, 0, 0);
             _chkOnlyConstructive.Click += (s, e) => { _config.onlyConstructive = _chkOnlyConstructive.IsChecked == true; BackupEngine.SaveConfig(_config); };
             bkpStack.Children.Add(_chkOnlyConstructive);
+
+            _chkLightModsMode = CreateCheckBox("LightModsMode", _config.lightModsMode, "LightModsModeDesc");
+            _chkLightModsMode.Margin = new Thickness(0, 8, 0, 0);
+            _chkLightModsMode.Click += (s, e) => { _config.lightModsMode = _chkLightModsMode.IsChecked == true; BackupEngine.SaveConfig(_config); };
+            bkpStack.Children.Add(_chkLightModsMode);
 
             // Storage Path
             var pathRow = new Grid { Margin = new Thickness(0, 14, 0, 0) };
@@ -4629,8 +4635,45 @@ namespace SaveroApp
             }
         }
 
+        private bool ConfirmAdminElevationIfNeeded(IEnumerable<BackupItem> items, bool includeSystemPaths)
+        {
+            if (!BackupEngine.RequiresAdminForItems(items, includeSystemPaths) || BackupEngine.IsRunningAsAdministrator())
+                return true;
+
+            bool isEn = I18n.CurrentLanguage == "en";
+            var res = MessageBox.Show(
+                isEn
+                    ? "Selected items touch system registry keys (HKEY_LOCAL_MACHINE) or protected system folders (ProgramData / Program Files).\n\n• Yes — Restart ClearCore as Administrator\n• No — Continue without Administrator rights\n• Cancel — Abort"
+                    : "Выбранные элементы затрагивают системные ветки реестра (HKEY_LOCAL_MACHINE) или защищённые папки (ProgramData / Program Files).\n\n• Да — Перезапустить ClearCore от имени администратора\n• Нет — Продолжить без прав администратора\n• Отмена — Прервать",
+                isEn ? "Administrator Rights Recommended" : "Требуются права администратора",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Warning);
+
+            if (res == MessageBoxResult.Cancel) return false;
+            if (res == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = Process.GetCurrentProcess().MainModule.FileName,
+                        UseShellExecute = true,
+                        Verb = "runas"
+                    };
+                    Process.Start(psi);
+                    System.Windows.Application.Current.Shutdown();
+                    return false;
+                }
+                catch { return false; }
+            }
+            return true;
+        }
+
         private void RunBackupAsync()
         {
+            var enabledItems = _config != null && _config.items != null ? _config.items.Where(x => x.enabled) : null;
+            if (!ConfirmAdminElevationIfNeeded(enabledItems, false)) return;
+
             if (_statsBox != null) _statsBox.Visibility = Visibility.Visible;
             _progressBar.Visibility = Visibility.Visible;
             _progressBar.Value = 0;
@@ -5224,6 +5267,38 @@ namespace SaveroApp
                 {
                     MessageBox.Show(I18n.CurrentLanguage == "en" ? "Select at least one item!" : "Выберите хотя бы один элемент!", I18n.CurrentLanguage == "en" ? "Notice" : "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
+                }
+
+                var selectedItems = _config != null && _config.items != null
+                    ? _config.items.Where(x => selectedIds.Contains(x.id))
+                    : null;
+                if (BackupEngine.RequiresAdminForItems(selectedItems, true) && !BackupEngine.IsRunningAsAdministrator())
+                {
+                    bool isEn = I18n.CurrentLanguage == "en";
+                    var warn = MessageBox.Show(
+                        isEn
+                            ? "Some selected items restore to system registry keys (HKEY_LOCAL_MACHINE) or protected system folders (ProgramData / Program Files).\n\n• Yes — Restart ClearCore as Administrator\n• No — Continue without Administrator rights\n• Cancel — Abort"
+                            : "Некоторые выбранные элементы восстанавливаются в системные ветки реестра (HKEY_LOCAL_MACHINE) или защищённые папки (ProgramData / Program Files).\n\n• Да — Перезапустить ClearCore от имени администратора\n• Нет — Продолжить без прав администратора\n• Отмена — Прервать",
+                        isEn ? "Administrator Rights Required" : "Нужны права администратора",
+                        MessageBoxButton.YesNoCancel,
+                        MessageBoxImage.Warning);
+                    if (warn == MessageBoxResult.Cancel) return;
+                    if (warn == MessageBoxResult.Yes)
+                    {
+                        try
+                        {
+                            var psi = new ProcessStartInfo
+                            {
+                                FileName = Process.GetCurrentProcess().MainModule.FileName,
+                                UseShellExecute = true,
+                                Verb = "runas"
+                            };
+                            Process.Start(psi);
+                            System.Windows.Application.Current.Shutdown();
+                        }
+                        catch { }
+                        return;
+                    }
                 }
 
                 btnRestore.IsEnabled = false;
