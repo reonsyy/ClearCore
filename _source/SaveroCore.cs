@@ -4274,7 +4274,7 @@ namespace SaveroApp
 
     public static class UpdateManager
     {
-        public const string CURRENT_VERSION = "1.1.0";
+        public const string CURRENT_VERSION = "1.1.1";
         public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
 
         public static AppUpdateInfo CheckForUpdates()
@@ -4308,9 +4308,9 @@ namespace SaveroApp
                     res.LatestVersion = cleanRemote;
                     res.ReleaseUrl = data.ContainsKey("html_url") ? Convert.ToString(data["html_url"]) : "https://github.com/reonsyy/ClearCore/releases/latest";
 
-                    if (data.ContainsKey("assets") && data["assets"] is object[])
+                    if (data.ContainsKey("assets") && data["assets"] is System.Collections.IEnumerable)
                     {
-                        foreach (var obj in (object[])data["assets"])
+                        foreach (var obj in (System.Collections.IEnumerable)data["assets"])
                         {
                             var asset = obj as Dictionary<string, object>;
                             if (asset == null) continue;
@@ -4330,7 +4330,10 @@ namespace SaveroApp
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                BackupEngine.Log("Ошибка проверки обновлений: " + ex.Message);
+            }
 
             return res;
         }
@@ -4369,17 +4372,21 @@ namespace SaveroApp
                 string bat = string.Join("\r\n", new[]
                 {
                     "@echo off",
-                    "ping 127.0.0.1 -n 2 > nul",
+                    "chcp 65001 > nul",
+                    "set /a tries=0",
                     ":retry",
+                    "set /a tries+=1",
+                    "ping 127.0.0.1 -n 2 > nul",
                     "move /y \"" + tempExe + "\" \"" + currentExe + "\" > nul 2>&1",
                     "if errorlevel 1 (",
-                    "  ping 127.0.0.1 -n 2 > nul",
+                    "  if %tries% GEQ 20 goto fail",
                     "  goto retry",
                     ")",
                     "start \"\" \"" + currentExe + "\"",
+                    ":fail",
                     "del \"%~f0\""
                 });
-                File.WriteAllText(batPath, bat, Encoding.Default);
+                File.WriteAllText(batPath, bat, new UTF8Encoding(false));
 
                 var psi = new ProcessStartInfo
                 {
