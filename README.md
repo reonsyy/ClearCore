@@ -12,7 +12,8 @@
 [![Open Source](https://img.shields.io/badge/Open%20Source-%E2%9D%A4-ef4444?style=flat-square)](https://github.com/reonsyy/ClearCore)
 
 [![Скачать ClearCore.exe](https://img.shields.io/badge/Download-ClearCore.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/ClearCore/releases/latest)
-[![Telegram — Нужность и полезность](https://img.shields.io/badge/Telegram-%D0%9D%D1%83%D0%B6%D0%BD%D0%BE%D1%81%D1%82%D1%8C%20%D0%B8%20%D0%BF%D0%BE%D0%BB%D0%B5%D0%B7%D0%BD%D0%BE%D1%81%D1%82%D1%8C-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nypole)
+
+<p><a href="https://t.me/nypole"><img src="assets/telegram-banner.svg" alt="Telegram — Нужность и полезность" width="100%" /></a></p>
 
 **🌐 Язык: [Русский](README.md) | 🌐 Language: [English](README.EN.md)**
 

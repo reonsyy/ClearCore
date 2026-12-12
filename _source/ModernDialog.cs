@@ -25,12 +25,9 @@ namespace SaveroApp
         {
             _config = config;
 
-            Owner = owner;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Title = title;
-            Width = 600;
+            Width = 640;
             SizeToContent = SizeToContent.Height;
-            ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
 
             _pal = WindowHelper.ApplyWindowTheme(this, _config);
@@ -38,118 +35,38 @@ namespace SaveroApp
             FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
-            // Close on Esc, Enter
-            KeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Escape || e.Key == Key.Enter)
-                {
-                    Close();
-                }
-            };
-
             // Main Root Grid
             var rootGrid = new Grid();
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Header Banner
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Content (dynamic height)
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 2: Bottom Bar
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Content (dynamic height)
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Bottom Bar
 
             // ----------------------------------------------------
-            // ROW 0: Refined Header Card in Application Colors
-            // ----------------------------------------------------
-            var headerCard = new Border
-            {
-                Margin = new Thickness(20, 18, 20, 14),
-                CornerRadius = new CornerRadius(12),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(18, 14, 18, 14),
-                Background = _pal.SurfaceBgBrush,
-                BorderBrush = _pal.BorderBrush
-            };
-
-            var headerGrid = new Grid();
-            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var iconContainer = new Border
-            {
-                Width = 44,
-                Height = 44,
-                CornerRadius = new CornerRadius(11),
-                BorderThickness = new Thickness(1),
-                Background = _pal.AccentSoftBrush,
-                BorderBrush = _pal.AccentBorderBrush
-            };
-
-            var iconViewbox = new Viewbox { Width = 22, Height = 22, Stretch = Stretch.Uniform };
-            var iconPath = new Path
-            {
-                Data = Geometry.Parse("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v2h-2zm0 4h2v6h-2z"),
-                Fill = _pal.AccentLightBrush
-            };
-            iconViewbox.Child = iconPath;
-            iconContainer.Child = iconViewbox;
-            Grid.SetColumn(iconContainer, 0);
-            headerGrid.Children.Add(iconContainer);
-
-            // Title and Subtitle Block
-            var titleStack = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(16, 0, 0, 0)
-            };
-
-            var titleTb = new TextBlock
-            {
-                Text = title,
-                FontSize = 17,
-                FontWeight = FontWeights.Bold,
-                Foreground = _pal.TextBrush,
-                TextWrapping = TextWrapping.Wrap
-            };
-            titleStack.Children.Add(titleTb);
-
-            var subtitleTb = new TextBlock
-            {
-                Text = I18n.CurrentLanguage == "en" ? "Reference guide & parameters overview" : "Справочное руководство и описание параметров",
-                FontSize = 12.5,
-                Foreground = _pal.MutedTextBrush,
-                Margin = new Thickness(0, 3, 0, 0)
-            };
-            titleStack.Children.Add(subtitleTb);
-
-            Grid.SetColumn(titleStack, 1);
-            headerGrid.Children.Add(titleStack);
-
-            headerCard.Child = headerGrid;
-            Grid.SetRow(headerCard, 0);
-            rootGrid.Children.Add(headerCard);
-
-            // ----------------------------------------------------
-            // ROW 1: Content with Auto-Size & Smooth Scrollbar
+            // ROW 0: Content with Auto-Size & Smooth Scrollbar
             // ----------------------------------------------------
             var scrollViewer = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 MaxHeight = 540, // Prevents window from exceeding screen when text is long
-                Padding = new Thickness(20, 0, 20, 12)
+                Padding = new Thickness(24, 6, 24, 14)
             };
 
             var contentStack = new StackPanel { Orientation = Orientation.Vertical };
             BuildContentCards(contentStack, rawContent, isLight);
             scrollViewer.Content = contentStack;
 
-            Grid.SetRow(scrollViewer, 1);
+            Grid.SetRow(scrollViewer, 0);
             rootGrid.Children.Add(scrollViewer);
 
             // ----------------------------------------------------
-            // ROW 2: Bottom Sticky Action Bar with Styled Button
+            // ROW 1: Bottom Sticky Action Bar with Styled Button
             // ----------------------------------------------------
             var bottomBar = new Border
             {
-                Padding = new Thickness(20, 14, 20, 16),
+                Padding = new Thickness(24, 14, 24, 16),
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Background = _pal.WindowBgBrush,
+                CornerRadius = new CornerRadius(0, 0, 18, 18),
+                Background = _pal.SidebarBgBrush,
                 BorderBrush = _pal.BorderBrush
             };
 
@@ -159,10 +76,15 @@ namespace SaveroApp
             closeBtn.Click += (s, e) => Close();
 
             bottomBar.Child = closeBtn;
-            Grid.SetRow(bottomBar, 2);
+            Grid.SetRow(bottomBar, 1);
             rootGrid.Children.Add(bottomBar);
 
-            Content = rootGrid;
+            WindowHelper.WrapAsGlassModal(
+                this,
+                rootGrid,
+                title,
+                I18n.CurrentLanguage == "en" ? "Reference guide & parameters overview" : "Справочное руководство и описание параметров",
+                _pal);
         }
 
         private static Button CreateDialogButton(string text, WindowHelper.ThemePalette pal)

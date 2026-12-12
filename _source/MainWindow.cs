@@ -37,20 +37,15 @@ namespace SaveroApp
         private Grid _otherView;
         private string _activeTab = "BACKUP";
 
-        // Navigation tab buttons (All 7 pills in unified header)
+        // Navigation tab buttons
         private Button _tabBtnScanner;
         private Button _tabBtnAddProgram;
-        private Button _tabBtnBackup;
         private Button _btnBackupNow;
         private Button _tabBtnRestore;
         private Button _btnOpenStorage;
         private Button _tabBtnOther;
-        private Grid _fabContainer;
 
         // Header controls
-        private Grid _appLogoIcon;
-        private TextBlock _appTitleText;
-        private TextBlock _appSubtitleText;
         private TextBlock _itemsCountText;
         private StackPanel _statsBox;
         private TextBlock _lastBackupText;
@@ -58,7 +53,6 @@ namespace SaveroApp
         private TextBlock _actionStatusText;
 
         // Backup View controls
-        private TextBlock _trackedHeader;
         private StackPanel _cardsPanel;
         private Button _btnFilterAll;
         private Button _btnFilterGames;
@@ -438,25 +432,8 @@ namespace SaveroApp
             mainGrid.Children.Add(_progressBar);
 
             // ==========================================
-            // 2. MAIN VIEWS (Backup View & Other/Settings View)
+            // 2. FLOATING CORNER ACTION BUTTONS (created before BuildBackupView)
             // ==========================================
-            var contentGrid = new Grid();
-
-            // View 1: Backup View
-            BuildBackupView();
-            contentGrid.Children.Add(_backupView);
-
-            // View 2: Other/Settings View
-            BuildOtherView();
-            contentGrid.Children.Add(_otherView);
-
-            Grid.SetRow(contentGrid, 2);
-            mainGrid.Children.Add(contentGrid);
-
-            // ==========================================
-            // 3. FLOATING CORNER ACTION BUTTONS (aligned to 840px content column)
-            // ==========================================
-            // Bottom-Right: Settings (aligned with right edge of top "Programs" button)
             _tabBtnOther = CreateFloatingCircleButton(
                 "OTHER",
                 "M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.67 19.18,11.36 19.14,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.35 18.99,5.27 18.77,5.35 L16.38,6.31 C15.88,5.93 15.35,5.61 14.76,5.37 L14.4,2.83 C14.36,2.6 14.16,2.44 13.92,2.44 L10.08,2.44 C9.84,2.44 9.64,2.6 9.6,2.83 L9.24,5.37 C8.65,5.61 8.12,5.94 7.62,6.31 L5.23,5.35 C5.01,5.27 4.76,5.35 4.64,5.55 L2.72,8.87 C2.6,9.08 2.66,9.34 2.84,9.48 L4.86,11.06 C4.82,11.36 4.8,11.68 4.8,12 C4.8,12.32 4.82,12.64 4.86,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.65 5.01,18.73 5.23,18.65 L7.62,17.69 C8.12,18.07 8.65,18.39 9.24,18.63 L9.6,21.17 C9.64,21.4 9.84,21.56 10.08,21.56 L13.92,21.56 C14.16,21.56 14.36,21.4 14.4,21.17 L14.76,18.63 C15.35,18.39 15.88,18.06 16.38,17.69 L18.77,18.65 C18.99,18.73 19.24,18.65 19.36,18.45 L21.28,15.13 C21.4,14.92 21.34,14.66 21.16,14.52 L19.14,12.94 Z M12,15.6 C10.01,15.6 8.4,13.99 8.4,12 C8.4,10.01 10.01,8.4 12,8.4 C13.99,8.4 15.6,10.01 15.6,12 C15.6,13.99 13.99,15.6 12,15.6 Z",
@@ -467,7 +444,6 @@ namespace SaveroApp
                 false);
             _tabBtnOther.Click += (s, e) => SwitchTab(_activeTab == "OTHER" ? "BACKUP" : "OTHER");
 
-            // Above Settings: Backup Folder
             _btnOpenStorage = CreateFloatingCircleButton(
                 "OPEN_STORAGE",
                 "M10,4 L4,4 C2.9,4 2,4.9 2,6 L2,18 C2,19.1 2.9,20 4,20 L20,20 C21.1,20 22,19.1 22,18 L22,8 C22,6.9 21.1,6 20,6 L12,6 L10,4 Z",
@@ -483,7 +459,6 @@ namespace SaveroApp
                 OpenInExplorer(p);
             };
 
-            // Left of Settings: Backup Now (Lightning sticker icon)
             _btnBackupNow = CreateFloatingCircleButton(
                 "BACKUP_NOW",
                 "M13,2 L4,14 L11,14 L10,22 L20,10 L13,10 Z",
@@ -498,31 +473,31 @@ namespace SaveroApp
                     RunBackupAsync();
             };
 
-            // Bottom-Left: Restore (aligned directly below top Search button)
             _tabBtnRestore = CreateFloatingCircleButton(
                 "RESTORE",
                 "M13,3 C8.03,3 4,7.03 4,12 L1,12 L4.89,15.89 L4.96,16.03 L9,12 L6,12 C6,8.13 9.13,5 13,5 C16.87,5 20,8.13 20,12 C20,15.87 16.87,19 13,19 C11.07,19 9.32,18.21 8.06,16.94 L6.64,18.36 C8.27,19.99 10.51,21 13,21 C17.97,21 22,16.97 22,12 C22,7.03 17.97,3 13,3 Z M12,8 L12,13 L16.28,15.54 L17,14.33 L13.5,12.25 L13.5,8 L12,8 Z",
                 I18n.T("TabRestoreTip"),
-                HorizontalAlignment.Left,
+                HorizontalAlignment.Center,
                 new Thickness(0),
                 64,
                 false);
             _tabBtnRestore.Click += (s, e) => OpenRestoreDialog();
 
-            _fabContainer = new Grid
-            {
-                Width = 840,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 22)
-            };
-            foreach (var fab in new[] { _tabBtnOther, _btnOpenStorage, _btnBackupNow, _tabBtnRestore })
-            {
-                _fabContainer.Children.Add(fab);
-            }
-            Grid.SetRow(_fabContainer, 2);
-            Panel.SetZIndex(_fabContainer, 50);
-            mainGrid.Children.Add(_fabContainer);
+            // ==========================================
+            // 3. MAIN VIEWS (Backup View & Other/Settings View)
+            // ==========================================
+            var contentGrid = new Grid();
+
+            // View 1: Backup View
+            BuildBackupView();
+            contentGrid.Children.Add(_backupView);
+
+            // View 2: Other/Settings View
+            BuildOtherView();
+            contentGrid.Children.Add(_otherView);
+
+            Grid.SetRow(contentGrid, 2);
+            mainGrid.Children.Add(contentGrid);
 
             _modalOverlay = new Border
             {
@@ -983,7 +958,6 @@ namespace SaveroApp
             {
                 _backupView.Visibility = Visibility.Visible;
                 _otherView.Visibility = Visibility.Collapsed;
-                if (_fabContainer != null) _fabContainer.Visibility = Visibility.Visible;
                 RefreshRootsList();
                 RefreshExclusionsList();
                 RefreshRedirectsList();
@@ -993,7 +967,6 @@ namespace SaveroApp
             {
                 _backupView.Visibility = Visibility.Collapsed;
                 _otherView.Visibility = Visibility.Visible;
-                if (_fabContainer != null) _fabContainer.Visibility = Visibility.Collapsed;
                 RefreshRootsList();
                 RefreshExclusionsList();
                 RefreshRedirectsList();
@@ -1008,66 +981,59 @@ namespace SaveroApp
         // ==========================================
         private void BuildBackupView()
         {
-            _backupView = new Grid();
-            _backupView.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header / Filters bar
-            _backupView.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Cards
+            _backupView = new Grid
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(16, 0, 16, 0)
+            };
+            _backupView.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Left FAB
+            var centerCol = new ColumnDefinition { Width = new GridLength(820) };
+            _backupView.ColumnDefinitions.Add(centerCol);
+            _backupView.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right FABs
 
-            // Sub-header bar: Section title on left, filter pills on right
+            SizeChanged += (s, e) =>
+            {
+                double avail = e.NewSize.Width - 32 - 64 - 16 - 16 - 142;
+                centerCol.Width = new GridLength(Math.Max(360, Math.Min(820, avail)));
+            };
+
+            // Left Column: Restore button directly to the left of the cards column
+            var leftFabHost = new Grid
+            {
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 16, 22),
+                Background = null
+            };
+            leftFabHost.Children.Add(_tabBtnRestore);
+            Grid.SetColumn(leftFabHost, 0);
+            _backupView.Children.Add(leftFabHost);
+
+            // Center Column: Filters + Cards
+            var centerGrid = new Grid();
+            centerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header / Filters bar
+            centerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Cards
+
+            // Sub-header bar: Filter pills on left, scanner & add buttons on right
             var actionGrid = new Grid 
             { 
-                Width = 840,
-                HorizontalAlignment = HorizontalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 Margin = new Thickness(0, 14, 0, 12) 
             };
-            actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Left: Title
-            actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right: Filters
+            actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Left: Filters
+            actionGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Right: Scanner & Add
 
-            // Left: Compact Icon Buttons (Scanner & Add)
-            var leftActionsPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            _tabBtnScanner = CreateFloatingCircleButton(
-                "SCANNER",
-                "M15.5,14 L14.71,14 L14.43,13.73 C15.41,12.59 16,11.11 16,9.5 C16,5.91 13.09,3 9.5,3 C5.91,3 3,5.91 3,9.5 C3,13.09 5.91,16 9.5,16 C11.11,16 12.59,15.41 13.73,14.43 L14,14.71 L14,15.5 L19,20.49 L20.49,19 L15.5,14 Z M9.5,14 C7.01,14 5,11.99 5,9.5 C5,7.01 7.01,5 9.5,5 C11.99,5 14,7.01 14,9.5 C14,11.99 11.99,14 9.5,14 Z",
-                I18n.T("TabScannerTip"),
-                HorizontalAlignment.Left,
-                new Thickness(0, 0, 12, 0),
-                64,
-                false);
-            _tabBtnScanner.VerticalAlignment = VerticalAlignment.Center;
-            _tabBtnScanner.Effect = null;
-            _tabBtnScanner.Click += (s, e) => OpenScannerDialog();
-
-            _tabBtnAddProgram = CreateFloatingCircleButton(
-                "ADD_PROGRAM",
-                "M19,13 L13,13 L13,19 L11,19 L11,13 L5,13 L5,11 L11,11 L11,5 L13,5 L13,11 L19,11 Z",
-                I18n.T("TabAddProgramTip"),
-                HorizontalAlignment.Left,
-                new Thickness(0),
-                64,
-                false);
-            _tabBtnAddProgram.VerticalAlignment = VerticalAlignment.Center;
-            _tabBtnAddProgram.Effect = null;
-            _tabBtnAddProgram.Click += (s, e) => OpenAddProgramDialog();
-
-            leftActionsPanel.Children.Add(_tabBtnScanner);
-            leftActionsPanel.Children.Add(_tabBtnAddProgram);
-            Grid.SetColumn(leftActionsPanel, 0);
-            actionGrid.Children.Add(leftActionsPanel);
-
-            // Right: Filters
+            // Left: Filters
             var filterPanel = new StackPanel 
             { 
                 Orientation = Orientation.Horizontal, 
-                HorizontalAlignment = HorizontalAlignment.Right, 
-                VerticalAlignment = VerticalAlignment.Center 
+                HorizontalAlignment = HorizontalAlignment.Left, 
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0)
             };
-            Grid.SetColumn(filterPanel, 1);
+            Grid.SetColumn(filterPanel, 0);
 
             _btnFilterAll = CreateFilterPill("FilterAll", "ALL");
+            _btnFilterAll.Margin = new Thickness(0);
             _btnFilterAll.ToolTip = I18n.CurrentLanguage == "en" ? "Show all tracked games and programs" : "Показать все отслеживаемые игры и программы";
             _btnFilterGames = CreateFilterPill("FilterGames", "Game");
             _btnFilterGames.ToolTip = I18n.CurrentLanguage == "en" ? "Show games only" : "Показать только игры";
@@ -1079,14 +1045,50 @@ namespace SaveroApp
             filterPanel.Children.Add(_btnFilterApps);
             actionGrid.Children.Add(filterPanel);
 
+            // Right: Compact Icon Buttons (Add & Scanner)
+            var rightActionsPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _tabBtnAddProgram = CreateFloatingCircleButton(
+                "ADD_PROGRAM",
+                "M19,13 L13,13 L13,19 L11,19 L11,13 L5,13 L5,11 L11,11 L11,5 L13,5 L13,11 L19,11 Z",
+                I18n.T("TabAddProgramTip"),
+                HorizontalAlignment.Right,
+                new Thickness(0, 0, 12, 0),
+                64,
+                false);
+            _tabBtnAddProgram.VerticalAlignment = VerticalAlignment.Center;
+            _tabBtnAddProgram.Effect = null;
+            _tabBtnAddProgram.Click += (s, e) => OpenAddProgramDialog();
+
+            _tabBtnScanner = CreateFloatingCircleButton(
+                "SCANNER",
+                "M15.5,14 L14.71,14 L14.43,13.73 C15.41,12.59 16,11.11 16,9.5 C16,5.91 13.09,3 9.5,3 C5.91,3 3,5.91 3,9.5 C3,13.09 5.91,16 9.5,16 C11.11,16 12.59,15.41 13.73,14.43 L14,14.71 L14,15.5 L19,20.49 L20.49,19 L15.5,14 Z M9.5,14 C7.01,14 5,11.99 5,9.5 C5,7.01 7.01,5 9.5,5 C11.99,5 14,7.01 14,9.5 C14,11.99 11.99,14 9.5,14 Z",
+                I18n.T("TabScannerTip"),
+                HorizontalAlignment.Right,
+                new Thickness(0),
+                64,
+                false);
+            _tabBtnScanner.VerticalAlignment = VerticalAlignment.Center;
+            _tabBtnScanner.Effect = null;
+            _tabBtnScanner.Click += (s, e) => OpenScannerDialog();
+
+            rightActionsPanel.Children.Add(_tabBtnAddProgram);
+            rightActionsPanel.Children.Add(_tabBtnScanner);
+            Grid.SetColumn(rightActionsPanel, 1);
+            actionGrid.Children.Add(rightActionsPanel);
+
             Grid.SetRow(actionGrid, 0);
-            _backupView.Children.Add(actionGrid);
+            centerGrid.Children.Add(actionGrid);
 
             // Cards list
             _cardsPanel = new StackPanel 
             { 
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 20) 
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(0, 0, 0, 24) 
             };
             var scroll = new ScrollViewer
             {
@@ -1095,7 +1097,23 @@ namespace SaveroApp
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
             };
             Grid.SetRow(scroll, 1);
-            _backupView.Children.Add(scroll);
+            centerGrid.Children.Add(scroll);
+
+            Grid.SetColumn(centerGrid, 1);
+            _backupView.Children.Add(centerGrid);
+
+            // Right Column: Settings, Folder, Backup Now directly to the right of the cards column
+            var rightFabHost = new Grid
+            {
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(16, 0, 0, 22),
+                Background = null
+            };
+            rightFabHost.Children.Add(_tabBtnOther);
+            rightFabHost.Children.Add(_btnOpenStorage);
+            rightFabHost.Children.Add(_btnBackupNow);
+            Grid.SetColumn(rightFabHost, 2);
+            _backupView.Children.Add(rightFabHost);
         }
 
         // ==========================================
@@ -3093,6 +3111,37 @@ namespace SaveroApp
             return false;
         }
 
+        private Button CreateNeutralSettingsDeleteButton(string toolTip)
+        {
+            var btn = new Button
+            {
+                Content = "✕",
+                ToolTip = toolTip,
+                Width = 34,
+                Height = 34,
+                FontSize = 13,
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(1),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand
+            };
+            btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+            btn.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
+            btn.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
+            WindowHelper.RoundButton(btn, 10);
+            btn.MouseEnter += (s, e) =>
+            {
+                btn.SetResourceReference(Button.BackgroundProperty, "ControlHoverBgBrush");
+                btn.SetResourceReference(Button.ForegroundProperty, "TextBrush");
+            };
+            btn.MouseLeave += (s, e) =>
+            {
+                btn.SetResourceReference(Button.BackgroundProperty, "ControlBgBrush");
+                btn.SetResourceReference(Button.ForegroundProperty, "MutedTextBrush");
+            };
+            return btn;
+        }
+
         private void RefreshRootsList()
         {
             if (_rootsStack == null) return;
@@ -3140,7 +3189,7 @@ namespace SaveroApp
                 comboStore.Items.Add("Steam");
                 comboStore.Items.Add("Epic Games");
                 comboStore.Items.Add("GOG");
-                comboStore.Items.Add("Other (Другое)");
+                comboStore.Items.Add(I18n.CurrentLanguage == "en" ? "Other" : "Другое");
 
                 string st = (root.store ?? "").ToLower();
                 if (st == "microsoft") comboStore.SelectedIndex = 0;
@@ -3163,17 +3212,7 @@ namespace SaveroApp
                 row.Children.Add(comboStore);
                 _comboBoxes.Add(comboStore);
 
-                var btnDelete = new Button
-                {
-                    Content = "⛔",
-                    ToolTip = I18n.CurrentLanguage == "en" ? "Remove this path" : "Удалить этот путь",
-                    Background = p.DangerSoftBrush,
-                    Foreground = p.DangerBrush,
-                    FontSize = 13,
-                    Padding = new Thickness(10, 4, 10, 4),
-                    BorderThickness = new Thickness(0),
-                    Cursor = System.Windows.Input.Cursors.Hand
-                };
+                var btnDelete = CreateNeutralSettingsDeleteButton(I18n.CurrentLanguage == "en" ? "Remove this path" : "Удалить этот путь");
                 btnDelete.Click += (s, e) =>
                 {
                     _config.roots.Remove(root);
@@ -3228,9 +3267,10 @@ namespace SaveroApp
             else
             {
                 _rcloneStatusText.Text = I18n.T("RcloneNotFound");
-                _rcloneStatusText.Foreground = p.DangerBrush;
-                _rcloneStatusBorder.Background = p.DangerSoftBrush;
-                _rcloneStatusBorder.BorderBrush = p.DangerBorderBrush;
+                _rcloneStatusText.SetResourceReference(TextBlock.ForegroundProperty, "SubtleTextBrush");
+                _rcloneStatusBorder.CornerRadius = new CornerRadius(10);
+                _rcloneStatusBorder.SetResourceReference(Border.BackgroundProperty, "ControlBgBrush");
+                _rcloneStatusBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
                 _rcloneStatusBorder.BorderThickness = new Thickness(1);
 
                 if (_btnSyncCloudNow != null) _btnSyncCloudNow.IsEnabled = false;
@@ -3290,17 +3330,7 @@ namespace SaveroApp
                     Grid.SetColumn(pBorder, 0);
                     row.Children.Add(pBorder);
 
-                    var btnDel = new Button
-                    {
-                        Content = "⛔",
-                        ToolTip = I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение",
-                        Background = p.DangerSoftBrush,
-                        Foreground = p.DangerBrush,
-                        FontSize = 13.5,
-                        Padding = new Thickness(10, 4, 10, 4),
-                        BorderThickness = new Thickness(0),
-                        Cursor = Cursors.Hand
-                    };
+                    var btnDel = CreateNeutralSettingsDeleteButton(I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение");
                     string captured = path;
                     btnDel.Click += (s, e) =>
                     {
@@ -3355,17 +3385,7 @@ namespace SaveroApp
                     Grid.SetColumn(rBorder, 0);
                     row.Children.Add(rBorder);
 
-                    var btnDel = new Button
-                    {
-                        Content = "⛔",
-                        ToolTip = I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение",
-                        Background = p.DangerSoftBrush,
-                        Foreground = p.DangerBrush,
-                        FontSize = 13.5,
-                        Padding = new Thickness(10, 4, 10, 4),
-                        BorderThickness = new Thickness(0),
-                        Cursor = Cursors.Hand
-                    };
+                    var btnDel = CreateNeutralSettingsDeleteButton(I18n.CurrentLanguage == "en" ? "Remove exclusion" : "Удалить исключение");
                     string capturedReg = reg;
                     btnDel.Click += (s, e) =>
                     {
@@ -3458,17 +3478,7 @@ namespace SaveroApp
                 Grid.SetColumn(dstBorder, 2);
                 row.Children.Add(dstBorder);
 
-                var btnDel = new Button
-                {
-                    Content = "⛔",
-                    ToolTip = I18n.CurrentLanguage == "en" ? "Remove rule" : "Удалить правило",
-                    Background = p.DangerSoftBrush,
-                    Foreground = p.DangerBrush,
-                    FontSize = 13,
-                    Padding = new Thickness(10, 4, 10, 4),
-                    BorderThickness = new Thickness(0),
-                    Cursor = Cursors.Hand
-                };
+                var btnDel = CreateNeutralSettingsDeleteButton(I18n.CurrentLanguage == "en" ? "Remove rule" : "Удалить правило");
                 var capturedRule = rule;
                 btnDel.Click += (s, e) =>
                 {
@@ -3490,15 +3500,9 @@ namespace SaveroApp
         private void UpdateLocalization()
         {
             Title = I18n.T("AppTitle");
-            if (_appSubtitleText != null)
-            {
-                _appSubtitleText.Text = I18n.T("AppSubtitle");
-                _appSubtitleText.ToolTip = I18n.T("AppSubtitle");
-            }
             if (_lastBackupText != null) _lastBackupText.Text = I18n.T("LastBackupLabel") + " " + (_config.lastBackupTime ?? I18n.T("NeverBackedUp"));
             if (_itemsCountText != null) _itemsCountText.Text = I18n.T("TotalItemsLabel", _config.items.Count, _config.items.Count(x => x.enabled));
 
-            if (_tabBtnBackup != null) _tabBtnBackup.ToolTip = I18n.T("TabBackupTip");
             if (_btnBackupNow != null) _btnBackupNow.ToolTip = I18n.T("BtnBackupNowTip");
             if (_btnOpenStorage != null) _btnOpenStorage.ToolTip = I18n.T("BtnOpenStorageTip");
             if (_tabBtnRestore != null) _tabBtnRestore.ToolTip = I18n.T("TabRestoreTip");
@@ -4030,18 +4034,8 @@ namespace SaveroApp
             {
                 _headerBorder.Background = Brushes.Transparent;
             }
-            if (_appLogoIcon != null)
-            {
-                UpdateAppLogoTheme(_appLogoIcon, isLight);
-            }
-            if (_appTitleText != null)
-            {
-                _appTitleText.Foreground = p.AccentBrush;
-            }
-            if (_appSubtitleText != null) _appSubtitleText.Foreground = p.MutedTextBrush;
             if (_lastBackupText != null) _lastBackupText.Foreground = p.SubtleTextBrush;
             if (_itemsCountText != null) _itemsCountText.Foreground = p.MutedTextBrush;
-            if (_trackedHeader != null) _trackedHeader.Foreground = p.TextBrush;
 
             UpdateNavPillsTheme();
             UpdateFilterButtonsTheme();
@@ -4162,8 +4156,7 @@ namespace SaveroApp
                     CornerRadius = new CornerRadius(14),
                     Padding = new Thickness(30, 45, 30, 45),
                     Margin = new Thickness(0, 20, 0, 0),
-                    Width = 840,
-                    HorizontalAlignment = HorizontalAlignment.Center
+                    HorizontalAlignment = HorizontalAlignment.Stretch
                 };
                 var emptyStack = new StackPanel { Orientation = Orientation.Vertical, HorizontalAlignment = HorizontalAlignment.Center };
                 emptyStack.Children.Add(new TextBlock
@@ -4212,8 +4205,7 @@ namespace SaveroApp
                 CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(20, 16, 20, 16),
                 Margin = new Thickness(0, 0, 0, 12),
-                Width = 840,
-                HorizontalAlignment = HorizontalAlignment.Center
+                HorizontalAlignment = HorizontalAlignment.Stretch
             };
 
             var grid = new Grid();
@@ -4389,7 +4381,7 @@ namespace SaveroApp
                 }
                 else
                 {
-                    MessageBox.Show(I18n.T("CardOnlyRegistryNote"), "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(I18n.T("CardOnlyRegistryNote"), I18n.CurrentLanguage == "en" ? "Information" : "Информация", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             };
             actions.Children.Add(btnOpen);
@@ -4514,8 +4506,14 @@ namespace SaveroApp
                     RefreshRootsList();
             RefreshExclusionsList();
             RefreshRedirectsList();
-            RefreshCards();
-                    MessageBox.Show("Резервное копирование успешно завершено!\nВсе файлы, реестры и инструкции сохранены в " + _config.backupFolder, "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
+                    RefreshCards();
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en"
+                            ? "Backup completed successfully!\nAll files, registry keys and instructions were saved to " + _config.backupFolder
+                            : "Резервное копирование успешно завершено!\nВсе файлы, реестры и инструкции сохранены в " + _config.backupFolder,
+                        I18n.CurrentLanguage == "en" ? "Success" : "Успех",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
                     if (_statsBox != null) _statsBox.Visibility = Visibility.Collapsed;
                 }));
             };
@@ -4630,7 +4628,8 @@ namespace SaveroApp
             _config = cfg ?? new AppConfig();
             var pal = WindowHelper.ApplyWindowTheme(this, _config);
 
-            Title = "Добавить игру или программу";
+            bool isEn = I18n.CurrentLanguage == "en";
+            Title = isEn ? "Add Game or Program" : "Добавить игру или программу";
             Width = 690;
             Height = 840;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -4657,7 +4656,7 @@ namespace SaveroApp
 
             var autoTitle = new TextBlock
             {
-                Text = "🎯 Автопоиск данных программы по ярлыку (.lnk) или .exe",
+                Text = isEn ? "🎯 Auto-detect program data by shortcut (.lnk) or .exe" : "🎯 Автопоиск данных программы по ярлыку (.lnk) или .exe",
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
                 Foreground = pal.TextBrush,
@@ -4667,7 +4666,9 @@ namespace SaveroApp
 
             var autoSubtitle = new TextBlock
             {
-                Text = "Перетащите сюда ярлык с рабочего стола или файл .exe — программа сама определит название, папки в AppData и ветки реестра:",
+                Text = isEn
+                    ? "Drag & drop a desktop shortcut or .exe file here — ClearCore will detect the name, AppData folders, and registry keys:"
+                    : "Перетащите сюда ярлык с рабочего стола или файл .exe — программа сама определит название, папки в AppData и ветки реестра:",
                 FontSize = 12,
                 Foreground = pal.MutedTextBrush,
                 TextWrapping = TextWrapping.Wrap,
@@ -4677,7 +4678,7 @@ namespace SaveroApp
 
             var btnAutoDetect = new Button
             {
-                Content = "🚀 Выбрать ярлык (.lnk) или .exe для автопоиска данных",
+                Content = isEn ? "🚀 Choose shortcut (.lnk) or .exe to auto-detect" : "🚀 Выбрать ярлык (.lnk) или .exe для автопоиска данных",
                 Height = 38,
                 Background = pal.ControlBgBrush,
                 Foreground = pal.AccentLightBrush,
@@ -4688,6 +4689,8 @@ namespace SaveroApp
                 Cursor = System.Windows.Input.Cursors.Hand,
                 Padding = new Thickness(16, 0, 16, 0)
             };
+
+            WindowHelper.RoundButton(btnAutoDetect, 14);
 
             var autoStatus = new TextBlock
             {
@@ -4729,7 +4732,7 @@ namespace SaveroApp
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("Ошибка автопоиска: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show((isEn ? "Auto-detection error: " : "Ошибка автопоиска: ") + ex.Message, isEn ? "Error" : "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             };
 
@@ -4737,7 +4740,7 @@ namespace SaveroApp
             {
                 using (var ofd = new OpenFileDialog())
                 {
-                    ofd.Filter = "Ярлыки и программы (*.lnk;*.exe)|*.lnk;*.exe|Все файлы (*.*)|*.*";
+                    ofd.Filter = isEn ? "Shortcuts & Programs (*.lnk;*.exe)|*.lnk;*.exe|All files (*.*)|*.*" : "Ярлыки и программы (*.lnk;*.exe)|*.lnk;*.exe|Все файлы (*.*)|*.*";
                     string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                     if (Directory.Exists(desktop)) ofd.InitialDirectory = desktop;
 
@@ -4794,22 +4797,22 @@ namespace SaveroApp
             autoCard.Child = autoStack;
             panel.Children.Add(autoCard);
 
-            panel.Children.Add(new TextBlock { Text = "Название игры или программы:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            panel.Children.Add(new TextBlock { Text = isEn ? "Game or program name:" : "Название игры или программы:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
             _nameBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
             panel.Children.Add(_nameBox);
 
-            panel.Children.Add(new TextBlock { Text = "Тип:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            panel.Children.Add(new TextBlock { Text = isEn ? "Type:" : "Тип:", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
             _typeCombo = new ComboBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, FontSize = 13.5, Margin = new Thickness(0, 0, 0, 12) };
-            _typeCombo.Items.Add("Game (Игра)");
-            _typeCombo.Items.Add("App (Программа)");
+            _typeCombo.Items.Add(isEn ? "Game" : "Game (Игра)");
+            _typeCombo.Items.Add(isEn ? "App" : "App (Программа)");
             _typeCombo.SelectedIndex = 0; // Default to Game in custom adder
             panel.Children.Add(_typeCombo);
 
-            panel.Children.Add(new TextBlock { Text = "Описание (необязательно):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            panel.Children.Add(new TextBlock { Text = isEn ? "Description (optional):" : "Описание (необязательно):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
             _descBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13.5, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 12) };
             panel.Children.Add(_descBox);
 
-            panel.Children.Add(new TextBlock { Text = "📁 Пути к сохранениям или папкам данных (каждый путь с новой строки):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            panel.Children.Add(new TextBlock { Text = isEn ? "📁 Paths to saves or data folders (one path per line):" : "📁 Пути к сохранениям или папкам данных (каждый путь с новой строки):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
 
             // Accent Callout Tip Box
             var tipBorder = new Border
@@ -4824,7 +4827,7 @@ namespace SaveroApp
             var tipStack = new StackPanel { Orientation = Orientation.Vertical };
             var tipHeader = new TextBlock
             {
-                Text = "СОВЕТ ДЛЯ ПРОГРАММ",
+                Text = isEn ? "TIP FOR PROGRAMS" : "СОВЕТ ДЛЯ ПРОГРАММ",
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = pal.AccentLightBrush,
@@ -4833,7 +4836,9 @@ namespace SaveroApp
             tipStack.Children.Add(tipHeader);
             var tipText = new TextBlock
             {
-                Text = "Для программ указывайте папки настроек (в AppData, Документах или реестре).\nИспользуйте кнопку автопоиска выше — программа сама найдёт и подставит их!",
+                Text = isEn
+                    ? "For programs, specify settings folders (in AppData, Documents, or registry).\nUse the auto-detect button above — ClearCore will find and fill them automatically!"
+                    : "Для программ указывайте папки настроек (в AppData, Документах или реестре).\nИспользуйте кнопку автопоиска выше — программа сама найдёт и подставит их!",
                 FontSize = 12.5,
                 Foreground = pal.SubtleTextBrush,
                 TextWrapping = TextWrapping.Wrap,
@@ -4849,13 +4854,17 @@ namespace SaveroApp
                 autoCard.Visibility = isApp ? Visibility.Visible : Visibility.Collapsed;
                 if (isApp)
                 {
-                    tipHeader.Text = "СОВЕТ ДЛЯ ПРОГРАММ";
-                    tipText.Text = "Для программ указывайте папки настроек (в AppData, Документах или реестре).\nИспользуйте кнопку автопоиска выше — программа сама найдёт и подставит их!";
+                    tipHeader.Text = isEn ? "TIP FOR PROGRAMS" : "СОВЕТ ДЛЯ ПРОГРАММ";
+                    tipText.Text = isEn
+                        ? "For programs, specify settings folders (in AppData, Documents, or registry).\nUse the auto-detect button above — ClearCore will find and fill them automatically!"
+                        : "Для программ указывайте папки настроек (в AppData, Документах или реестре).\nИспользуйте кнопку автопоиска выше — программа сама найдёт и подставит их!";
                 }
                 else
                 {
-                    tipHeader.Text = "СОВЕТ ДЛЯ ИГР";
-                    tipText.Text = "Указывайте папку с самими сейвами или конфигами, а не всю установленную игру (на 20–50 ГБ).\nДля автоматического поиска сохранений торрент- и Steam-игр используйте «1. Сканер игр».";
+                    tipHeader.Text = isEn ? "TIP FOR GAMES" : "СОВЕТ ДЛЯ ИГР";
+                    tipText.Text = isEn
+                        ? "Specify the saves/configs folder only, not the entire game installation (20–50 GB).\nTo automatically find saves for Steam and standalone games, use Game Scanner."
+                        : "Указывайте папку с самими сейвами или конфигами, а не всю установленную игру (на 20–50 ГБ).\nДля автоматического поиска сохранений торрент- и Steam-игр используйте «1. Сканер игр».";
                 }
             };
             _typeCombo.SelectionChanged += (s, e) => updateTip();
@@ -4865,7 +4874,8 @@ namespace SaveroApp
             panel.Children.Add(_pathsBox);
 
             var pathButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
-            var btnAddFolder = new Button { Content = "📁 Выбрать папку...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
+            var btnAddFolder = new Button { Content = isEn ? "📁 Browse folder..." : "📁 Выбрать папку...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
+            WindowHelper.RoundButton(btnAddFolder, 14);
             btnAddFolder.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
@@ -4879,7 +4889,8 @@ namespace SaveroApp
             };
             pathButtons.Children.Add(btnAddFolder);
 
-            var btnAddFile = new Button { Content = "📄 Выбрать файл...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(10, 0, 0, 0), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
+            var btnAddFile = new Button { Content = isEn ? "📄 Browse file..." : "📄 Выбрать файл...", Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(10, 0, 0, 0), BorderThickness = new Thickness(1), Cursor = System.Windows.Input.Cursors.Hand };
+            WindowHelper.RoundButton(btnAddFile, 14);
             btnAddFile.Click += (s, e) =>
             {
                 using (var ofd = new OpenFileDialog())
@@ -4894,13 +4905,13 @@ namespace SaveroApp
             pathButtons.Children.Add(btnAddFile);
             panel.Children.Add(pathButtons);
 
-            panel.Children.Add(new TextBlock { Text = "🔑 Ветки реестра (необязательно, например HKEY_CURRENT_USER\\Software\\...):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
+            panel.Children.Add(new TextBlock { Text = isEn ? "🔑 Registry keys (optional, e.g. HKEY_CURRENT_USER\\Software\\...):" : "🔑 Ветки реестра (необязательно, например HKEY_CURRENT_USER\\Software\\...):", FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 5), Foreground = pal.TextBrush });
             _registryBox = new TextBox { Background = pal.ControlBgBrush, Foreground = pal.TextBrush, BorderBrush = pal.BorderBrush, FontSize = 13, Height = 60, TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 20) };
             panel.Children.Add(_registryBox);
 
             var btnSave = new Button
             {
-                Content = "Сохранить",
+                Content = isEn ? "Save" : "Сохранить",
                 Background = pal.AccentBrush,
                 Foreground = pal.AccentOnTextBrush,
                 BorderBrush = pal.AccentBorderBrush,
@@ -4910,12 +4921,13 @@ namespace SaveroApp
                 Padding = new Thickness(24, 10, 24, 10),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnSave, 18);
             btnSave.Click += (s, e) =>
             {
                 string name = (_nameBox.Text ?? "").Trim();
                 if (string.IsNullOrEmpty(name))
                 {
-                    MessageBox.Show("Введите название!", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(isEn ? "Please enter a name!" : "Введите название!", isEn ? "Attention" : "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -4935,8 +4947,10 @@ namespace SaveroApp
                             if (exes.Length > 0)
                             {
                                 var res = MessageBox.Show(
-                                    string.Format("Внимание!\nПапка «{0}» содержит исполняемые файлы игры ({1}).\n\nПохоже, вы указали папку установки самой игры, а не сохранения.\nРезервное копирование всей игры может занять десятки гигабайт.\n\nВы уверены, что хотите добавить именно эту папку?", di.Name, exes[0].Name),
-                                    "Предупреждение о папке игры",
+                                    isEn
+                                        ? string.Format("Attention!\nFolder «{0}» contains game executable files ({1}).\n\nIt looks like you selected the game installation folder instead of saves.\nBacking up the entire game can take tens of gigabytes.\n\nAre you sure you want to add this folder?", di.Name, exes[0].Name)
+                                        : string.Format("Внимание!\nПапка «{0}» содержит исполняемые файлы игры ({1}).\n\nПохоже, вы указали папку установки самой игры, а не сохранения.\nРезервное копирование всей игры может занять десятки гигабайт.\n\nВы уверены, что хотите добавить именно эту папку?", di.Name, exes[0].Name),
+                                    isEn ? "Game Folder Warning" : "Предупреждение о папке игры",
                                     MessageBoxButton.YesNo,
                                     MessageBoxImage.Warning);
                                 if (res == MessageBoxResult.No)
@@ -4959,7 +4973,7 @@ namespace SaveroApp
                     paths = paths,
                     registryKeys = reg,
                     enabled = true,
-                    lastBackup = "Ожидает бэкапа",
+                    lastBackup = isEn ? "Pending backup" : "Ожидает бэкапа",
                     lastSize = 0
                 };
 
@@ -4976,7 +4990,7 @@ namespace SaveroApp
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 Content = panel
             };
-            Content = scroll;
+            WindowHelper.WrapAsGlassModal(this, scroll, Title, null, pal);
         }
     }
 
@@ -4990,27 +5004,19 @@ namespace SaveroApp
 
         public RestoreWindow(AppConfig cfg)
         {
-            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
             _config = cfg ?? new AppConfig();
             var pal = WindowHelper.ApplyWindowTheme(this, _config);
 
             Title = I18n.CurrentLanguage == "en" ? "Restore Backups" : "Восстановление резервных копий";
-            Width = 720;
-            Height = 620;
+            Width = 760;
+            Height = 650;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
-            var mainGrid = new Grid { Margin = new Thickness(26) };
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var mainGrid = new Grid { Margin = new Thickness(26, 8, 26, 22) };
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-            var header = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 0, 0, 16) };
-            header.Children.Add(new TextBlock { Text = I18n.CurrentLanguage == "en" ? "Select games and programs to restore:" : "Выберите игры и программы для восстановления:", FontSize = 16, FontWeight = FontWeights.Bold, Foreground = pal.TextBrush });
-            header.Children.Add(new TextBlock { Text = I18n.CurrentLanguage == "en" ? "Saved files and registry keys will be restored to their original locations." : "Файлы сохранений и ветки реестра вернутся на исходные места.", FontSize = 13, Foreground = pal.MutedTextBrush, Margin = new Thickness(0, 4, 0, 0) });
-            Grid.SetRow(header, 0);
-            mainGrid.Children.Add(header);
 
             var stack = new StackPanel();
             foreach (var it in _config.items)
@@ -5031,7 +5037,7 @@ namespace SaveroApp
             }
 
             var scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            Grid.SetRow(scroll, 1);
+            Grid.SetRow(scroll, 0);
             mainGrid.Children.Add(scroll);
 
             var bottomBar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
@@ -5095,10 +5101,17 @@ namespace SaveroApp
             btnCancel.Click += (s, e) => Close();
             bottomBar.Children.Add(btnCancel);
 
-            Grid.SetRow(bottomBar, 2);
+            Grid.SetRow(bottomBar, 1);
             mainGrid.Children.Add(bottomBar);
 
-            Content = mainGrid;
+            WindowHelper.WrapAsGlassModal(
+                this,
+                mainGrid,
+                I18n.CurrentLanguage == "en" ? "Restore Backups" : "Восстановление резервных копий",
+                I18n.CurrentLanguage == "en"
+                    ? "Select games and programs — saved files and registry keys will return to their original locations."
+                    : "Выберите игры и программы — файлы сохранений и ветки реестра вернутся на исходные места.",
+                pal);
         }
     }
 
@@ -5115,14 +5128,13 @@ namespace SaveroApp
             if (cfg == null) cfg = new AppConfig { theme = isLight ? "light" : "dark", themeMode = isLight ? "light" : "dark" };
             var pal = WindowHelper.ApplyWindowTheme(this, cfg);
             Title = title;
-            Width = 540;
-            Height = 220;
+            Width = 580;
+            Height = 290;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Owner = owner;
-            ResizeMode = ResizeMode.NoResize;
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
 
-            var mainGrid = new Grid { Margin = new Thickness(24) };
+            var mainGrid = new Grid { Margin = new Thickness(26, 6, 26, 22) };
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -5151,14 +5163,14 @@ namespace SaveroApp
             Grid.SetRow(_inputBox, 1);
             mainGrid.Children.Add(_inputBox);
 
-            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
             Grid.SetRow(btns, 2);
 
             var btnOk = new Button
             {
                 Content = "OK",
-                Width = 100,
-                Height = 34,
+                Width = 104,
+                Height = 36,
                 Background = pal.AccentBrush,
                 Foreground = pal.AccentOnTextBrush,
                 BorderBrush = pal.AccentBorderBrush,
@@ -5167,6 +5179,7 @@ namespace SaveroApp
                 Margin = new Thickness(0, 0, 10, 0),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnOk, 18);
             btnOk.Click += (s, e) =>
             {
                 InputText = (_inputBox.Text ?? "").Trim();
@@ -5176,21 +5189,22 @@ namespace SaveroApp
             var btnCancel = new Button
             {
                 Content = I18n.CurrentLanguage == "en" ? "Cancel" : "Отмена",
-                Width = 90,
-                Height = 34,
+                Width = 100,
+                Height = 36,
                 Background = pal.ControlBgBrush,
                 Foreground = pal.TextBrush,
                 BorderBrush = pal.BorderBrush,
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnCancel, 18);
             btnCancel.Click += (s, e) => DialogResult = false;
 
             btns.Children.Add(btnOk);
             btns.Children.Add(btnCancel);
             mainGrid.Children.Add(btns);
 
-            Content = mainGrid;
+            WindowHelper.WrapAsGlassModal(this, mainGrid, title, null, pal, () => { DialogResult = false; Close(); });
             Loaded += (s, e) => { _inputBox.Focus(); _inputBox.SelectAll(); };
         }
     }
@@ -5211,14 +5225,13 @@ namespace SaveroApp
             if (cfg == null) cfg = new AppConfig { theme = isLight ? "light" : "dark", themeMode = isLight ? "light" : "dark" };
             var pal = WindowHelper.ApplyWindowTheme(this, cfg);
             Title = I18n.CurrentLanguage == "en" ? "Add Path Redirection" : "Добавить перенаправление путей";
-            Width = 620;
-            Height = 300;
+            Width = 650;
+            Height = 375;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Owner = owner;
-            ResizeMode = ResizeMode.NoResize;
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
 
-            var mainGrid = new Grid { Margin = new Thickness(24) };
+            var mainGrid = new Grid { Margin = new Thickness(26, 6, 26, 22) };
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -5259,6 +5272,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnBrowseSrc, 14);
             btnBrowseSrc.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
@@ -5310,6 +5324,7 @@ namespace SaveroApp
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnBrowseDst, 14);
             btnBrowseDst.Click += (s, e) =>
             {
                 using (var fbd = new FolderBrowserDialog())
@@ -5331,9 +5346,9 @@ namespace SaveroApp
 
             var btnSave = new Button
             {
-                Content = "Сохранить правило",
-                Width = 160,
-                Height = 34,
+                Content = I18n.CurrentLanguage == "en" ? "Save rule" : "Сохранить правило",
+                Width = 165,
+                Height = 36,
                 Background = pal.AccentBrush,
                 Foreground = pal.AccentOnTextBrush,
                 BorderBrush = pal.AccentBorderBrush,
@@ -5342,13 +5357,18 @@ namespace SaveroApp
                 Margin = new Thickness(0, 0, 10, 0),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnSave, 18);
             btnSave.Click += (s, e) =>
             {
                 string src = (_sourceBox.Text ?? "").Trim();
                 string dst = (_targetBox.Text ?? "").Trim();
                 if (string.IsNullOrEmpty(src) || string.IsNullOrEmpty(dst))
                 {
-                    MessageBox.Show("Пожалуйста, заполните оба пути (Откуда и Куда).", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(
+                        I18n.CurrentLanguage == "en" ? "Please fill in both paths (Source and Target)." : "Пожалуйста, заполните оба пути (Откуда и Куда).",
+                        I18n.CurrentLanguage == "en" ? "Error" : "Ошибка",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
                     return;
                 }
                 SourcePath = src;
@@ -5359,21 +5379,22 @@ namespace SaveroApp
             var btnCancel = new Button
             {
                 Content = I18n.CurrentLanguage == "en" ? "Cancel" : "Отмена",
-                Width = 90,
-                Height = 34,
+                Width = 100,
+                Height = 36,
                 Background = pal.ControlBgBrush,
                 Foreground = pal.TextBrush,
                 BorderBrush = pal.BorderBrush,
                 BorderThickness = new Thickness(1),
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            WindowHelper.RoundButton(btnCancel, 18);
             btnCancel.Click += (s, e) => DialogResult = false;
 
             btns.Children.Add(btnSave);
             btns.Children.Add(btnCancel);
             mainGrid.Children.Add(btns);
 
-            Content = mainGrid;
+            WindowHelper.WrapAsGlassModal(this, mainGrid, Title, null, pal, () => { DialogResult = false; Close(); });
         }
     }
 

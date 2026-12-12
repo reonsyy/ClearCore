@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 96" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="900" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="55%" stop-color="#0F233A"/>
+      <stop offset="100%" stop-color="#0F2942"/>
+    </linearGradient>
+    <linearGradient id="tgCircle" x1="28" y1="20" x2="84" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2AABEE"/>
+      <stop offset="100%" stop-color="#229ED9"/>
+    </linearGradient>
+    <linearGradient id="ctaGrad" x1="656" y1="26" x2="876" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2AABEE"/>
+      <stop offset="100%" stop-color="#1D93D2"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(110 48) scale(220 90)">
+      <stop offset="0%" stop-color="#26A5E4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#26A5E4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(810 48) scale(180 80)">
+      <stop offset="0%" stop-color="#26A5E4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#26A5E4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="1" y="1" width="898" height="94" rx="16" fill="url(#bgGrad)" stroke="#26A5E4" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="2" y="2" width="896" height="92" rx="15" fill="url(#glowLeft)"/>
+  <rect x="2" y="2" width="896" height="92" rx="15" fill="url(#glowRight)"/>
+
+  <circle cx="56" cy="48" r="28" fill="url(#tgCircle)"/>
+  <path d="M41.8 47.4L67.6 37.4C68.8 37.0 69.8 37.7 69.4 39.5L65.0 60.2C64.7 61.6 63.8 62.0 62.6 61.3L56.0 56.4L52.8 59.5C52.4 59.9 52.1 60.2 51.4 60.2L51.9 53.5L64.1 42.5C64.6 42.0 64.0 41.8 63.3 42.2L48.2 51.7L41.7 49.7C40.3 49.2 40.3 48.3 41.8 47.4Z" fill="#FFFFFF"/>
+
+  <text x="102" y="42" fill="#FFFFFF" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Telegram — Нужность и полезность</text>
+  <text x="102" y="67" fill="#94A3B8" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="500">ClearCore updates, useful tools &amp; community • t.me/nypole</text>
+
+  <rect x="648" y="25" width="228" height="46" rx="12" fill="url(#ctaGrad)" stroke="#60C5F7" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="762" y="53" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700">Join Telegram →</text>
+</svg>

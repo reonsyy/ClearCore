@@ -292,18 +292,30 @@ namespace SaveroApp
             System.Windows.Media.Color trackCol = AppearanceHelper.AdjustColor(bg, trackDelta);
             System.Windows.Media.Color tipCol = AppearanceHelper.AdjustColor(bg, tipDelta);
 
-            System.Windows.Media.Color accHover = AppearanceHelper.AdjustColor(accent, isLight ? -18 : 22);
-            System.Windows.Media.Color accLight = AppearanceHelper.AdjustColor(accent, isLight ? -30 : 42);
+            System.Windows.Media.Color accHoverBase = AppearanceHelper.AdjustColor(accent, isLight ? -18 : 22);
+            System.Windows.Media.Color accLightBase = AppearanceHelper.AdjustColor(accent, isLight ? -30 : 42);
+            System.Windows.Media.Color accCol = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(165, accent.R, accent.G, accent.B) : accent;
+            System.Windows.Media.Color accHover = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(195, accHoverBase.R, accHoverBase.G, accHoverBase.B) : accHoverBase;
+            System.Windows.Media.Color accLight = cfg.glassTheme
+                ? System.Windows.Media.Color.FromArgb(220, accLightBase.R, accLightBase.G, accLightBase.B) : accLightBase;
             System.Windows.Media.Color accSoft = System.Windows.Media.Color.FromArgb(isLight ? (byte)40 : (byte)52, accent.R, accent.G, accent.B);
-            System.Windows.Media.Color accBrd = System.Windows.Media.Color.FromArgb(165, accent.R, accent.G, accent.B);
+            System.Windows.Media.Color accBrd = System.Windows.Media.Color.FromArgb(cfg.glassTheme ? (byte)190 : (byte)165, accent.R, accent.G, accent.B);
 
-            double cTxt = ContrastRatio(txt, accent);
-            double cBg = ContrastRatio(bg, accent);
+            double aRatio = accCol.A / 255.0;
+            System.Windows.Media.Color effectiveAccent = System.Windows.Media.Color.FromRgb(
+                (byte)Math.Round(accCol.R * aRatio + bg.R * (1.0 - aRatio)),
+                (byte)Math.Round(accCol.G * aRatio + bg.G * (1.0 - aRatio)),
+                (byte)Math.Round(accCol.B * aRatio + bg.B * (1.0 - aRatio)));
+
+            double cTxt = ContrastRatio(txt, effectiveAccent);
+            double cBg = ContrastRatio(bg, effectiveAccent);
             System.Windows.Media.Color accentOnText;
             if (Math.Max(cTxt, cBg) >= 3.0)
                 accentOnText = cTxt >= cBg ? txt : bg;
             else
-                accentOnText = RelativeLuminance(accent) > 0.35
+                accentOnText = RelativeLuminance(effectiveAccent) > 0.35
                     ? System.Windows.Media.Color.FromRgb(15, 23, 42)
                     : System.Windows.Media.Color.FromRgb(255, 255, 255);
 
@@ -330,7 +342,7 @@ namespace SaveroApp
                 Track = trackCol,
                 TooltipBg = tipCol,
 
-                Accent = accent,
+                Accent = accCol,
                 AccentHover = accHover,
                 AccentLight = accLight,
                 AccentSoft = accSoft,
@@ -423,6 +435,142 @@ namespace SaveroApp
                 ApplyTitleBarTheme(win, !p.IsLight, p.WindowBg, p.Text);
             }
             return p;
+        }
+
+        public static System.Windows.Controls.Border WrapAsGlassModal(Window win, UIElement bodyContent, string title, string subtitle, ThemePalette pal, Action onClose = null)
+        {
+            win.WindowStyle = WindowStyle.None;
+            win.AllowsTransparency = true;
+            win.Background = System.Windows.Media.Brushes.Transparent;
+            win.ResizeMode = ResizeMode.NoResize;
+            win.ShowInTaskbar = false;
+
+            var card = new System.Windows.Controls.Border
+            {
+                CornerRadius = new CornerRadius(18),
+                BorderThickness = new Thickness(1),
+                Background = pal.ModalBgBrush,
+                BorderBrush = pal.BorderBrush,
+                Margin = new Thickness(18),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    Color = System.Windows.Media.Colors.Black,
+                    BlurRadius = 24,
+                    ShadowDepth = 4,
+                    Opacity = 0.5
+                }
+            };
+
+            var outer = new System.Windows.Controls.Grid();
+            outer.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+            outer.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var header = new System.Windows.Controls.Grid
+            {
+                Background = System.Windows.Media.Brushes.Transparent,
+                Margin = new Thickness(26, 20, 20, 10)
+            };
+            header.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
+            header.MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
+                {
+                    try { win.DragMove(); } catch { }
+                }
+            };
+
+            var titleStack = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Vertical };
+            titleStack.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = title ?? "",
+                FontSize = 18.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = pal.TextBrush,
+                TextWrapping = TextWrapping.Wrap
+            });
+            if (!string.IsNullOrEmpty(subtitle))
+            {
+                titleStack.Children.Add(new System.Windows.Controls.TextBlock
+                {
+                    Text = subtitle,
+                    FontSize = 12.5,
+                    Foreground = pal.MutedTextBrush,
+                    Margin = new Thickness(0, 3, 0, 0),
+                    TextWrapping = TextWrapping.Wrap
+                });
+            }
+            System.Windows.Controls.Grid.SetColumn(titleStack, 0);
+            header.Children.Add(titleStack);
+
+            var btnClose = new System.Windows.Controls.Button
+            {
+                Width = 34,
+                Height = 34,
+                Background = System.Windows.Media.Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                VerticalAlignment = VerticalAlignment.Top,
+                FocusVisualStyle = null,
+                ToolTip = I18n.CurrentLanguage == "en" ? "Close (Esc)" : "Закрыть (Esc)"
+            };
+            var tpl = new System.Windows.Controls.ControlTemplate(typeof(System.Windows.Controls.Button));
+            var bd = new FrameworkElementFactory(typeof(System.Windows.Controls.Border));
+            bd.SetValue(System.Windows.Controls.Border.BackgroundProperty, new TemplateBindingExtension(System.Windows.Controls.Button.BackgroundProperty));
+            bd.SetValue(System.Windows.Controls.Border.CornerRadiusProperty, new CornerRadius(17));
+            var xPath = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+            xPath.SetValue(System.Windows.Shapes.Path.DataProperty, System.Windows.Media.Geometry.Parse("M0,0 L10,10 M10,0 L0,10"));
+            xPath.SetValue(System.Windows.Shapes.Path.StrokeProperty, pal.MutedTextBrush);
+            xPath.SetValue(System.Windows.Shapes.Path.StrokeThicknessProperty, 1.4);
+            xPath.SetValue(System.Windows.Shapes.Path.WidthProperty, 11.0);
+            xPath.SetValue(System.Windows.Shapes.Path.HeightProperty, 11.0);
+            xPath.SetValue(System.Windows.Shapes.Path.StretchProperty, System.Windows.Media.Stretch.Uniform);
+            bd.AppendChild(xPath);
+            tpl.VisualTree = bd;
+            btnClose.Template = tpl;
+            btnClose.MouseEnter += (s, e) => btnClose.Background = pal.ControlHoverBgBrush;
+            btnClose.MouseLeave += (s, e) => btnClose.Background = System.Windows.Media.Brushes.Transparent;
+            Action closeAction = onClose ?? (() => { try { win.Close(); } catch { } });
+            btnClose.Click += (s, e) => closeAction();
+
+            System.Windows.Controls.Grid.SetColumn(btnClose, 1);
+            header.Children.Add(btnClose);
+
+            System.Windows.Controls.Grid.SetRow(header, 0);
+            outer.Children.Add(header);
+
+            System.Windows.Controls.Grid.SetRow(bodyContent, 1);
+            outer.Children.Add(bodyContent);
+
+            card.Child = outer;
+            win.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == System.Windows.Input.Key.Escape)
+                {
+                    closeAction();
+                    e.Handled = true;
+                }
+            };
+            win.Content = card;
+            return card;
+        }
+
+        public static void RoundButton(System.Windows.Controls.Button btn, double radius = 16)
+        {
+            if (btn == null) return;
+            var tpl = new System.Windows.Controls.ControlTemplate(typeof(System.Windows.Controls.Button));
+            var bd = new FrameworkElementFactory(typeof(System.Windows.Controls.Border));
+            bd.SetValue(System.Windows.Controls.Border.CornerRadiusProperty, new CornerRadius(radius));
+            bd.SetValue(System.Windows.Controls.Border.BackgroundProperty, new TemplateBindingExtension(System.Windows.Controls.Button.BackgroundProperty));
+            bd.SetValue(System.Windows.Controls.Border.BorderBrushProperty, new TemplateBindingExtension(System.Windows.Controls.Button.BorderBrushProperty));
+            bd.SetValue(System.Windows.Controls.Border.BorderThicknessProperty, new TemplateBindingExtension(System.Windows.Controls.Button.BorderThicknessProperty));
+            bd.SetValue(System.Windows.Controls.Border.PaddingProperty, new TemplateBindingExtension(System.Windows.Controls.Button.PaddingProperty));
+            var cp = new FrameworkElementFactory(typeof(System.Windows.Controls.ContentPresenter));
+            cp.SetValue(System.Windows.Controls.ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cp.SetValue(System.Windows.Controls.ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            bd.AppendChild(cp);
+            tpl.VisualTree = bd;
+            btn.Template = tpl;
         }
 
         public static void ApplyControlStyles(Window win, bool isDark)
@@ -1531,7 +1679,7 @@ namespace SaveroApp
 
         public static bool UpdateManifest(AppConfig cfg, Action<string> logCallback = null)
         {
-            if (logCallback != null) logCallback("Скачивание последней базы игр PCGamingWiki...");
+            if (logCallback != null) logCallback(I18n.CurrentLanguage == "en" ? "Downloading latest PCGamingWiki game database..." : "Скачивание последней базы игр PCGamingWiki...");
             try
             {
                 // Включаем поддержку TLS 1.2 / TLS 1.3 для безопасной загрузки манифеста с GitHub
@@ -1682,15 +1830,16 @@ namespace SaveroApp
 
         public static bool SyncCloud(AppConfig cfg, Action<string> logCallback = null)
         {
+            bool isEn = I18n.CurrentLanguage == "en";
             string rcloneExe = FindRclonePath(cfg);
             if (string.IsNullOrEmpty(rcloneExe))
             {
-                if (logCallback != null) logCallback("Облако: rclone.exe не найден.");
+                if (logCallback != null) logCallback(isEn ? "Cloud: rclone.exe not found." : "Облако: rclone.exe не найден.");
                 return false;
             }
             if (string.IsNullOrEmpty(cfg.rcloneRemote))
             {
-                if (logCallback != null) logCallback("Облако: удаленное хранилище (remote) не выбрано.");
+                if (logCallback != null) logCallback(isEn ? "Cloud: remote storage is not selected." : "Облако: удаленное хранилище (remote) не выбрано.");
                 return false;
             }
 
@@ -1698,7 +1847,7 @@ namespace SaveroApp
             string remoteDest = cfg.rcloneRemote.TrimEnd(':') + ":Savero";
             string args = string.Format("sync \"{0}\" \"{1}\" {2}", localFolder, remoteDest, cfg.rcloneArgs ?? "--fast-list --ignore-checksum");
 
-            if (logCallback != null) logCallback(string.Format("Синхронизация с облаком {0}...", remoteDest));
+            if (logCallback != null) logCallback(string.Format(isEn ? "Syncing with cloud {0}..." : "Синхронизация с облаком {0}...", remoteDest));
             Log("Запуск rclone sync: " + args);
 
             try
@@ -1719,13 +1868,13 @@ namespace SaveroApp
                     if (p.ExitCode == 0)
                     {
                         Log("Синхронизация с облаком успешно завершена: " + outStr);
-                        if (logCallback != null) logCallback("Облачная синхронизация завершена успешно!");
+                        if (logCallback != null) logCallback(isEn ? "Cloud sync completed successfully!" : "Облачная синхронизация завершена успешно!");
                         return true;
                     }
                     else
                     {
                         Log("Ошибка синхронизации rclone: " + errStr);
-                        if (logCallback != null) logCallback("Ошибка rclone: " + errStr);
+                        if (logCallback != null) logCallback((isEn ? "rclone error: " : "Ошибка rclone: ") + errStr);
                         return false;
                     }
                 }
@@ -1733,7 +1882,7 @@ namespace SaveroApp
             catch (Exception ex)
             {
                 Log("Исключение при rclone sync: " + ex.Message);
-                if (logCallback != null) logCallback("Ошибка: " + ex.Message);
+                if (logCallback != null) logCallback((isEn ? "Error: " : "Ошибка: ") + ex.Message);
                 return false;
             }
         }
@@ -1950,13 +2099,13 @@ namespace SaveroApp
             string manifestPath = GetManifestFilePath();
             if (!File.Exists(manifestPath))
             {
-                if (progressCallback != null) progressCallback("Загрузка базы игр PCGamingWiki...");
+                if (progressCallback != null) progressCallback(I18n.CurrentLanguage == "en" ? "Downloading PCGamingWiki game database..." : "Загрузка базы игр PCGamingWiki...");
                 UpdateManifest(currentConfig, progressCallback);
             }
 
             if (File.Exists(manifestPath))
             {
-                if (progressCallback != null) progressCallback("Сканирование базы игр...");
+                if (progressCallback != null) progressCallback(I18n.CurrentLanguage == "en" ? "Scanning game database..." : "Сканирование базы игр...");
                 try
                 {
                     string currentGame = null;
@@ -2558,11 +2707,11 @@ namespace SaveroApp
                 current++;
                 if (!item.enabled)
                 {
-                    if (progress != null) progress(string.Format("Пропуск: {0} (отключено)", item.name), (current * 100) / total);
+                    if (progress != null) progress(string.Format(I18n.CurrentLanguage == "en" ? "Skipping: {0} (disabled)" : "Пропуск: {0} (отключено)", item.name), (current * 100) / total);
                     continue;
                 }
 
-                if (progress != null) progress(string.Format("Бэкап: {0}...", item.name), (current * 100) / total);
+                if (progress != null) progress(string.Format(I18n.CurrentLanguage == "en" ? "Backing up: {0}..." : "Бэкап: {0}...", item.name), (current * 100) / total);
 
                 string safeName = SanitizeFileName(item.name);
                 string targetDir = Path.Combine(storageRoot, item.type + "s", safeName);
@@ -2620,7 +2769,7 @@ namespace SaveroApp
                             if (liveCount == 0 && liveRegCount == 0)
                             {
                                 Log(string.Format("[onlyConstructive] Пропуск «{0}»: исходные файлы и ключи реестра на диске отсутствуют/удалены. Существующая резервная копия ({1} файлов) сохранена без изменений.", item.name, existingFiles.Count));
-                                if (progress != null) progress(string.Format("Пропуск: {0} (сохранена копия)", item.name), (current * 100) / total);
+                                if (progress != null) progress(string.Format(I18n.CurrentLanguage == "en" ? "Skipping: {0} (backup preserved)" : "Пропуск: {0} (сохранена копия)", item.name), (current * 100) / total);
                                 continue;
                             }
                         }
@@ -2836,7 +2985,7 @@ namespace SaveroApp
                     if (!Directory.Exists(archivesDir)) Directory.CreateDirectory(archivesDir);
 
                     todayZip = Path.Combine(archivesDir, string.Format("Backup_{0:yyyy-MM-dd_HH-mm-ss}.zip", DateTime.Now));
-                    if (progress != null) progress("Упаковка в ZIP-архив...", 95);
+                    if (progress != null) progress(I18n.CurrentLanguage == "en" ? "Packing into ZIP archive..." : "Упаковка в ZIP-архив...", 95);
 
                     if (File.Exists(todayZip))
                     {
@@ -2902,14 +3051,14 @@ namespace SaveroApp
             // 6. Облачная синхронизация Rclone (если включена и настроена)
             if (cfg.syncCloudOnBackup && !string.IsNullOrEmpty(cfg.rcloneRemote))
             {
-                if (progress != null) progress("Синхронизация с облаком...", 98);
+                if (progress != null) progress(I18n.CurrentLanguage == "en" ? "Syncing with cloud..." : "Синхронизация с облаком...", 98);
                 SyncCloud(cfg, msg => Log(msg));
             }
 
             cfg.lastBackupTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             SaveConfig(cfg);
 
-            if (progress != null) progress("Готово! Все резервные копии обновлены.", 100);
+            if (progress != null) progress(I18n.CurrentLanguage == "en" ? "Done! All backups updated." : "Готово! Все резервные копии обновлены.", 100);
             Log(string.Format("=== БЭКАП ЗАВЕРШЕН. Обработано: {0} элементов, общий размер: {1:F2} MB ===", backedUpCount, overallBytes / (1024.0 * 1024.0)));
         }
 
@@ -2917,19 +3066,22 @@ namespace SaveroApp
         {
             try
             {
+                bool isEn = I18n.CurrentLanguage == "en";
                 var docSb = new StringBuilder();
                 docSb.AppendLine("================================================================================");
-                docSb.AppendLine("  ИНСТРУКЦИЯ ПО РУЧНОМУ ВОССТАНОВЛЕНИЮ: " + item.name);
+                docSb.AppendLine((isEn ? "  MANUAL RESTORE INSTRUCTIONS: " : "  ИНСТРУКЦИЯ ПО РУЧНОМУ ВОССТАНОВЛЕНИЮ: ") + item.name);
                 docSb.AppendLine("================================================================================");
                 docSb.AppendLine();
-                docSb.AppendLine("Вы можете скопировать эти файлы руками без помощи программы ClearCore:");
+                docSb.AppendLine(isEn
+                    ? "You can copy these files manually without ClearCore:"
+                    : "Вы можете скопировать эти файлы руками без помощи программы ClearCore:");
                 docSb.AppendLine();
 
                 var batSb = new StringBuilder();
                 batSb.AppendLine("@echo off");
                 batSb.AppendLine("chcp 65001 >nul");
                 batSb.AppendLine("echo ========================================================");
-                batSb.AppendLine("echo  Ручное восстановление: " + item.name);
+                batSb.AppendLine((isEn ? "echo  Manual restore: " : "echo  Ручное восстановление: ") + item.name);
                 batSb.AppendLine("echo ========================================================");
                 batSb.AppendLine("echo.");
 
@@ -2942,25 +3094,25 @@ namespace SaveroApp
 
                     if (isDir)
                     {
-                        docSb.AppendLine(string.Format("{0}. Папку «{1}» скопируйте в:", pIdx++, folderOrFileName));
+                        docSb.AppendLine(string.Format(isEn ? "{0}. Copy folder \"{1}\" to:" : "{0}. Папку «{1}» скопируйте в:", pIdx++, folderOrFileName));
                         docSb.AppendLine("   " + targetPath);
                         docSb.AppendLine();
 
                         batSb.AppendLine(string.Format("if exist \"{0}\" (", folderOrFileName));
-                        batSb.AppendLine(string.Format("    echo [Копирование] Папка «{0}» -> «{1}»...", folderOrFileName, targetPath));
+                        batSb.AppendLine(string.Format(isEn ? "    echo [Copy] Folder \"{0}\" -> \"{1}\"..." : "    echo [Копирование] Папка «{0}» -> «{1}»...", folderOrFileName, targetPath));
                         batSb.AppendLine(string.Format("    if not exist \"{0}\" mkdir \"{0}\"", targetPath));
                         batSb.AppendLine(string.Format("    xcopy \"{0}\" \"{1}\" /E /I /H /Y /Q >nul", folderOrFileName, targetPath));
                         batSb.AppendLine(")");
                     }
                     else
                     {
-                        docSb.AppendLine(string.Format("{0}. Файл «{1}» скопируйте в:", pIdx++, folderOrFileName));
+                        docSb.AppendLine(string.Format(isEn ? "{0}. Copy file \"{1}\" to:" : "{0}. Файл «{1}» скопируйте в:", pIdx++, folderOrFileName));
                         docSb.AppendLine("   " + targetPath);
                         docSb.AppendLine();
 
                         string parentDir = Path.GetDirectoryName(targetPath);
                         batSb.AppendLine(string.Format("if exist \"{0}\" (", folderOrFileName));
-                        batSb.AppendLine(string.Format("    echo [Копирование] Файл «{0}» -> «{1}»...", folderOrFileName, targetPath));
+                        batSb.AppendLine(string.Format(isEn ? "    echo [Copy] File \"{0}\" -> \"{1}\"..." : "    echo [Копирование] Файл «{0}» -> «{1}»...", folderOrFileName, targetPath));
                         batSb.AppendLine(string.Format("    if not exist \"{0}\" mkdir \"{0}\"", parentDir));
                         batSb.AppendLine(string.Format("    copy /Y \"{0}\" \"{1}\" >nul", folderOrFileName, targetPath));
                         batSb.AppendLine(")");
@@ -2969,27 +3121,47 @@ namespace SaveroApp
 
                 if (item.registryKeys != null && item.registryKeys.Count > 0)
                 {
-                    docSb.AppendLine(string.Format("{0}. Настройки реестра Windows (*.reg):", pIdx++));
-                    docSb.AppendLine("   Дважды кликните по файлу .reg в этой папке и нажмите «Да» для восстановления в реестр.");
+                    docSb.AppendLine(string.Format(isEn ? "{0}. Windows Registry settings (*.reg):" : "{0}. Настройки реестра Windows (*.reg):", pIdx++));
+                    docSb.AppendLine(isEn
+                        ? "   Double-click the .reg file in this folder and click Yes to restore it into the registry."
+                        : "   Дважды кликните по файлу .reg в этой папке и нажмите «Да» для восстановления в реестр.");
                     docSb.AppendLine();
 
                     batSb.AppendLine("for %%f in (*.reg) do (");
-                    batSb.AppendLine("    echo [Реестр] Импорт %%f...");
+                    batSb.AppendLine(isEn ? "    echo [Registry] Importing %%f..." : "    echo [Реестр] Импорт %%f...");
                     batSb.AppendLine("    reg.exe import \"%%f\" >nul");
                     batSb.AppendLine(")");
                 }
 
                 docSb.AppendLine("--------------------------------------------------------------------------------");
-                docSb.AppendLine("СОВЕТ: Вы также можете просто запустить файл «ВОССТАНОВИТЬ_ВРУЧНУЮ.bat»");
-                docSb.AppendLine("в этой папке, и он автоматически разложит все папки и реестр по местам!");
+                if (isEn)
+                {
+                    docSb.AppendLine("TIP: You can also simply run \"RESTORE_MANUALLY.bat\" in this folder,");
+                    docSb.AppendLine("and it will automatically place all folders, files, and registry keys back!");
+                }
+                else
+                {
+                    docSb.AppendLine("СОВЕТ: Вы также можете просто запустить файл «ВОССТАНОВИТЬ_ВРУЧНУЮ.bat»");
+                    docSb.AppendLine("в этой папке, и он автоматически разложит все папки и реестр по местам!");
+                }
 
                 batSb.AppendLine("echo.");
-                batSb.AppendLine("echo [УСПЕХ] Все папки, файлы и настройки реестра успешно восстановлены!");
+                batSb.AppendLine(isEn
+                    ? "echo [SUCCESS] All folders, files, and registry settings were successfully restored!"
+                    : "echo [УСПЕХ] Все папки, файлы и настройки реестра успешно восстановлены!");
                 batSb.AppendLine("echo.");
                 batSb.AppendLine("pause");
 
-                File.WriteAllText(Path.Combine(targetDir, "ИНСТРУКЦИЯ_КУДА_КИДАТЬ.txt"), docSb.ToString(), Encoding.UTF8);
-                File.WriteAllText(Path.Combine(targetDir, "ВОССТАНОВИТЬ_ВРУЧНУЮ.bat"), batSb.ToString(), Encoding.GetEncoding(866)); // CP866 for Windows CMD
+                if (isEn)
+                {
+                    File.WriteAllText(Path.Combine(targetDir, "HOW_TO_RESTORE.txt"), docSb.ToString(), Encoding.UTF8);
+                    File.WriteAllText(Path.Combine(targetDir, "RESTORE_MANUALLY.bat"), batSb.ToString(), new UTF8Encoding(false));
+                }
+                else
+                {
+                    File.WriteAllText(Path.Combine(targetDir, "ИНСТРУКЦИЯ_КУДА_КИДАТЬ.txt"), docSb.ToString(), Encoding.UTF8);
+                    File.WriteAllText(Path.Combine(targetDir, "ВОССТАНОВИТЬ_ВРУЧНУЮ.bat"), batSb.ToString(), Encoding.GetEncoding(866)); // CP866 for Windows CMD
+                }
             }
             catch (Exception ex)
             {
@@ -3011,7 +3183,7 @@ namespace SaveroApp
                 var item = cfg.items.FirstOrDefault(x => x.id == id);
                 if (item == null) continue;
 
-                if (progress != null) progress(string.Format("Восстановление: {0}...", item.name), (current * 100) / total);
+                if (progress != null) progress(string.Format(I18n.CurrentLanguage == "en" ? "Restoring: {0}..." : "Восстановление: {0}...", item.name), (current * 100) / total);
 
                 string safeName = SanitizeFileName(item.name);
                 string backupDir = Path.Combine(storageRoot, item.type + "s", safeName);
@@ -3145,7 +3317,7 @@ namespace SaveroApp
                 }
             }
 
-            if (progress != null) progress("Восстановление успешно завершено!", 100);
+            if (progress != null) progress(I18n.CurrentLanguage == "en" ? "Restore completed successfully!" : "Восстановление успешно завершено!", 100);
             Log("=== ВОССТАНОВЛЕНИЕ ЗАВЕРШЕНО ===");
         }
 
@@ -3762,11 +3934,19 @@ namespace SaveroApp
 
             if (pathsCount > 0 || regCount > 0)
             {
-                result.StatusMessage = string.Format("✅ Найдено: {0} папок настроек и {1} веток реестра для «{2}»!", pathsCount, regCount, cleanName);
+                result.StatusMessage = string.Format(
+                    I18n.CurrentLanguage == "en"
+                        ? "✅ Found: {0} settings folder(s) and {1} registry key(s) for \"{2}\"!"
+                        : "✅ Найдено: {0} папок настроек и {1} веток реестра для «{2}»!",
+                    pathsCount, regCount, cleanName);
             }
             else
             {
-                result.StatusMessage = string.Format("ℹ️ Программа «{0}» определена, но папки настроек в стандартных местах не найдены. Укажите путь вручную.", cleanName);
+                result.StatusMessage = string.Format(
+                    I18n.CurrentLanguage == "en"
+                        ? "ℹ️ Program \"{0}\" was detected, but no settings folders were found in standard locations. Specify paths manually."
+                        : "ℹ️ Программа «{0}» определена, но папки настроек в стандартных местах не найдены. Укажите путь вручную.",
+                    cleanName);
             }
 
             return result;
@@ -4094,7 +4274,7 @@ namespace SaveroApp
 
     public static class UpdateManager
     {
-        public const string CURRENT_VERSION = "1.0.0";
+        public const string CURRENT_VERSION = "1.1.0";
         public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
 
         public static AppUpdateInfo CheckForUpdates()

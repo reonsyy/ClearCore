@@ -32,17 +32,14 @@ namespace SaveroApp
             _onGamesAdded = onGamesAdded;
 
             Title = I18n.CurrentLanguage == "en" ? "🔍 Game Save Scanner • 12,500+ Games" : "🔍 Сканер сохранений игр • База 12 500+ игр";
-            Width = 1060;
-            Height = 780;
-            MinWidth = 880;
-            MinHeight = 600;
+            Width = 1040;
+            Height = 760;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
 
             _pal = WindowHelper.ApplyWindowTheme(this, _config);
-            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
 
             BuildUI();
             Loaded += (s, e) => StartScanAsync();
@@ -51,52 +48,19 @@ namespace SaveroApp
         private void BuildUI()
         {
             var mainGrid = new Grid();
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Header
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 1: Filter & Action bar
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 2: Body (Loading or Cards)
-            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 3: Bottom action bar
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0: Filter & Action bar
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 1: Body (Loading or Cards)
+            mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 2: Bottom action bar
 
             // ==========================================
-            // 0. TOP HEADER
-            // ==========================================
-            var headerBorder = new Border
-            {
-                Background = _pal.SurfaceBgBrush,
-                BorderBrush = _pal.BorderBrush,
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(30, 20, 30, 18)
-            };
-
-            var headerStack = new StackPanel { Orientation = Orientation.Vertical };
-            headerStack.Children.Add(new TextBlock
-            {
-                Text = I18n.CurrentLanguage == "en" ? "🔍 Game Save Scanner" : "🔍 Сканер сохранений игр",
-                FontSize = 24,
-                FontWeight = FontWeights.Bold,
-                Foreground = _pal.TextBrush
-            });
-            headerStack.Children.Add(new TextBlock
-            {
-                Text = I18n.CurrentLanguage == "en"
-                    ? "PCGamingWiki database • 12,500+ supported games • Automatic scan across Steam, libraries, and AppData"
-                    : "База данных PCGamingWiki • Более 12 500 поддерживаемых игр • Автоматический поиск в Steam, библиотеках игр и AppData",
-                FontSize = 13,
-                Foreground = _pal.MutedTextBrush,
-                Margin = new Thickness(0, 4, 0, 0)
-            });
-            headerBorder.Child = headerStack;
-            Grid.SetRow(headerBorder, 0);
-            mainGrid.Children.Add(headerBorder);
-
-            // ==========================================
-            // 1. FILTER & CONTROLS BAR
+            // 0. FILTER & CONTROLS BAR
             // ==========================================
             var filterBorder = new Border
             {
-                Background = _pal.SidebarBgBrush,
+                Background = _pal.SurfaceBgBrush,
                 BorderBrush = _pal.BorderBrush,
-                BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(30, 12, 30, 12)
+                BorderThickness = new Thickness(0, 1, 0, 1),
+                Padding = new Thickness(26, 12, 26, 12)
             };
 
             var filterGrid = new Grid();
@@ -142,7 +106,7 @@ namespace SaveroApp
             filterGrid.Children.Add(quickButtonsPanel);
 
             filterBorder.Child = filterGrid;
-            Grid.SetRow(filterBorder, 1);
+            Grid.SetRow(filterBorder, 0);
             mainGrid.Children.Add(filterBorder);
 
             // ==========================================
@@ -150,10 +114,10 @@ namespace SaveroApp
             // ==========================================
             var bodyGrid = new Grid();
 
-            // 2.1 Loading View
+            // 1.1 Loading View
             _loadingBorder = new Border
             {
-                Background = _pal.WindowBgBrush,
+                Background = Brushes.Transparent,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -205,18 +169,19 @@ namespace SaveroApp
             };
             bodyGrid.Children.Add(_scrollViewer);
 
-            Grid.SetRow(bodyGrid, 2);
+            Grid.SetRow(bodyGrid, 1);
             mainGrid.Children.Add(bodyGrid);
 
             // ==========================================
-            // 3. BOTTOM ACTION BAR
+            // 2. BOTTOM ACTION BAR
             // ==========================================
             var bottomBorder = new Border
             {
-                Background = _pal.SurfaceBgBrush,
+                Background = _pal.SidebarBgBrush,
                 BorderBrush = _pal.BorderBrush,
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Padding = new Thickness(30, 16, 30, 16)
+                CornerRadius = new CornerRadius(0, 0, 18, 18),
+                Padding = new Thickness(26, 14, 26, 16)
             };
 
             var bottomGrid = new Grid();
@@ -250,10 +215,17 @@ namespace SaveroApp
             bottomGrid.Children.Add(bottomButtonsPanel);
 
             bottomBorder.Child = bottomGrid;
-            Grid.SetRow(bottomBorder, 3);
+            Grid.SetRow(bottomBorder, 2);
             mainGrid.Children.Add(bottomBorder);
 
-            Content = mainGrid;
+            WindowHelper.WrapAsGlassModal(
+                this,
+                mainGrid,
+                I18n.CurrentLanguage == "en" ? "🔍 Game Save Scanner" : "🔍 Сканер сохранений игр",
+                I18n.CurrentLanguage == "en"
+                    ? "PCGamingWiki database • 12,500+ supported games • Automatic scan across Steam, libraries, and AppData"
+                    : "База данных PCGamingWiki • Более 12 500 поддерживаемых игр • Автоматический поиск в Steam, библиотеках игр и AppData",
+                _pal);
         }
 
         private Button CreateMiniButton(string text)

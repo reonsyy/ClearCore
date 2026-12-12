@@ -38,95 +38,24 @@ namespace SaveroApp
         {
             _config = cfg ?? new AppConfig();
             _pal = WindowHelper.ApplyWindowTheme(this, _config);
-            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
 
             Title = I18n.CurrentLanguage == "en" ? "Add Item • Auto-Detect & Custom" : "Добавить элемент • Автопоиск и свой путь";
-            Width = 690;
+            Width = 710;
             Height = 730;
-            MinWidth = 550;
-            MinHeight = 520;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif");
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
             AllowDrop = true;
 
             var rootGrid = new Grid();
-            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Content
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Bottom Bar
-
-            // Header Banner
-            var headerCard = new Border
-            {
-                Margin = new Thickness(20, 18, 20, 12),
-                CornerRadius = new CornerRadius(14),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(16, 14, 16, 14),
-                Background = _pal.SurfaceBgBrush,
-                BorderBrush = _pal.BorderBrush
-            };
-
-            var hGrid = new Grid();
-            hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            // Modern Icon Container
-            var iconBorder = new Border
-            {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(13),
-                Background = _pal.AccentBrush,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var iconTb = new TextBlock
-            {
-                Text = "🚀",
-                FontSize = 22,
-                Foreground = _pal.AccentOnTextBrush,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            iconBorder.Child = iconTb;
-            Grid.SetColumn(iconBorder, 0);
-            hGrid.Children.Add(iconBorder);
-
-            var titleStack = new StackPanel
-            {
-                Margin = new Thickness(14, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            var titleTb = new TextBlock
-            {
-                Text = I18n.CurrentLanguage == "en" ? "Add Program, Game, or Custom Path" : "Добавить программу, игру или свой путь",
-                FontSize = 16,
-                FontWeight = FontWeights.Bold,
-                Foreground = _pal.TextBrush
-            };
-            titleStack.Children.Add(titleTb);
-
-            var subTb = new TextBlock
-            {
-                Text = I18n.CurrentLanguage == "en"
-                    ? "Drag & drop a shortcut (.lnk) or .exe for auto-detection, or specify any folder, file, or registry key manually below"
-                    : "Перетащите ярлык (.lnk) или .exe для автопоиска — либо просто заполните нужные пути и ветки реестра вручную ниже",
-                FontSize = 12,
-                Foreground = _pal.MutedTextBrush,
-                Margin = new Thickness(0, 3, 0, 0),
-                TextWrapping = TextWrapping.Wrap
-            };
-            titleStack.Children.Add(subTb);
-            Grid.SetColumn(titleStack, 1);
-            hGrid.Children.Add(titleStack);
-            headerCard.Child = hGrid;
-            Grid.SetRow(headerCard, 0);
-            rootGrid.Children.Add(headerCard);
 
             // Scrollable Content
             var scroll = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Padding = new Thickness(20, 0, 20, 10)
+                Padding = new Thickness(24, 6, 24, 12)
             };
             var formStack = new StackPanel();
 
@@ -289,15 +218,16 @@ namespace SaveroApp
             formStack.Children.Add(_registryBox);
 
             scroll.Content = formStack;
-            Grid.SetRow(scroll, 1);
+            Grid.SetRow(scroll, 0);
             rootGrid.Children.Add(scroll);
 
             // Bottom Bar
             var bottomBar = new Border
             {
-                Padding = new Thickness(20, 12, 20, 14),
+                Padding = new Thickness(24, 14, 24, 16),
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Background = _pal.SurfaceBgBrush,
+                CornerRadius = new CornerRadius(0, 0, 18, 18),
+                Background = _pal.SidebarBgBrush,
                 BorderBrush = _pal.BorderBrush
             };
             var bDock = new DockPanel();
@@ -361,10 +291,17 @@ namespace SaveroApp
             DockPanel.SetDock(btnCancel, Dock.Right);
             bDock.Children.Add(btnCancel);
             bottomBar.Child = bDock;
-            Grid.SetRow(bottomBar, 2);
+            Grid.SetRow(bottomBar, 1);
             rootGrid.Children.Add(bottomBar);
 
-            Content = rootGrid;
+            WindowHelper.WrapAsGlassModal(
+                this,
+                rootGrid,
+                I18n.CurrentLanguage == "en" ? "Add Program, Game, or Custom Path" : "Добавить программу, игру или свой путь",
+                I18n.CurrentLanguage == "en"
+                    ? "Drag & drop a shortcut (.lnk) or .exe for auto-detection, or specify any folder, file, or registry key manually below"
+                    : "Перетащите ярлык (.lnk) или .exe для автопоиска — либо просто заполните нужные пути и ветки реестра вручную ниже",
+                _pal);
 
             // Detection logic
             Action<string> runDetect = (filePath) =>
