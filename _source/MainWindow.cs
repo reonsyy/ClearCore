@@ -536,7 +536,7 @@ namespace SaveroApp
                 Height = 64,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0),
+                Margin = new Thickness(0, 0, 6, -2),
                 Cursor = Cursors.Hand,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
