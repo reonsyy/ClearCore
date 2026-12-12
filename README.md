@@ -1,6 +1,6 @@
 <div align="center">
 
-![ClearCore Banner](assets/banner_reveal.svg?v=2)
+![ClearCore Banner](assets/banner_reveal.svg?v=3)
 
 # ClearCore — Резервные копии игр, программ и реестра
 
