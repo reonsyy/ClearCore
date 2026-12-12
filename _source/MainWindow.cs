@@ -600,9 +600,10 @@ namespace SaveroApp
         {
             var btn = new Button
             {
-                Width = 28,
+                Width = 26,
                 Height = 26,
                 Margin = new Thickness(0, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center,
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
                 Visibility = Visibility.Collapsed
@@ -616,22 +617,21 @@ namespace SaveroApp
             borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
             borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(13));
 
-            var vbFactory = new FrameworkElementFactory(typeof(Viewbox));
-            vbFactory.SetValue(Viewbox.WidthProperty, 13.0);
-            vbFactory.SetValue(Viewbox.HeightProperty, 13.0);
-            vbFactory.SetValue(Viewbox.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            vbFactory.SetValue(Viewbox.VerticalAlignmentProperty, VerticalAlignment.Center);
-
             var pathFactory = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
             pathFactory.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse("M12,3 L12,15 M7,10 L12,15 L17,10 M5,19 L19,19"));
             pathFactory.SetValue(System.Windows.Shapes.Path.StrokeProperty, new TemplateBindingExtension(Button.ForegroundProperty));
-            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeThicknessProperty, 2.2);
+            pathFactory.SetValue(System.Windows.Shapes.Path.StrokeThicknessProperty, 2.0);
             pathFactory.SetValue(System.Windows.Shapes.Path.StrokeStartLineCapProperty, PenLineCap.Round);
             pathFactory.SetValue(System.Windows.Shapes.Path.StrokeEndLineCapProperty, PenLineCap.Round);
             pathFactory.SetValue(System.Windows.Shapes.Path.StrokeLineJoinProperty, PenLineJoin.Round);
+            pathFactory.SetValue(System.Windows.Shapes.Path.WidthProperty, 13.0);
+            pathFactory.SetValue(System.Windows.Shapes.Path.HeightProperty, 13.0);
+            pathFactory.SetValue(System.Windows.Shapes.Path.StretchProperty, Stretch.Uniform);
+            pathFactory.SetValue(System.Windows.Shapes.Path.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            pathFactory.SetValue(System.Windows.Shapes.Path.VerticalAlignmentProperty, VerticalAlignment.Center);
+            pathFactory.SetValue(System.Windows.Shapes.Path.SnapsToDevicePixelsProperty, true);
 
-            vbFactory.AppendChild(pathFactory);
-            borderFactory.AppendChild(vbFactory);
+            borderFactory.AppendChild(pathFactory);
             tpl.VisualTree = borderFactory;
             btn.Template = tpl;
 
@@ -667,11 +667,88 @@ namespace SaveroApp
         private void ApplyPendingUpdate()
         {
             if (_pendingUpdate == null || string.IsNullOrEmpty(_pendingUpdate.DownloadUrl)) return;
-            string msg = I18n.CurrentLanguage == "en"
+            bool isEn = I18n.CurrentLanguage == "en";
+            string msg = isEn
                 ? string.Format("Download and install ClearCore v{0} from GitHub now?\nThe application will restart automatically.", _pendingUpdate.LatestVersion)
                 : string.Format("Скачать и установить обновление ClearCore v{0} с GitHub?\nПрограмма перезапустится автоматически.", _pendingUpdate.LatestVersion);
-            string title = I18n.CurrentLanguage == "en" ? "Update Available" : "Доступно обновление";
-            if (MessageBox.Show(msg, title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            string title = isEn ? "Update Available" : "Доступно обновление";
+
+            bool confirmed = false;
+            try
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Visible;
+                var pal = WindowHelper.BuildThemePalette(_config);
+                var dlg = new Window
+                {
+                    Title = title,
+                    Width = 450,
+                    SizeToContent = SizeToContent.Height,
+                    Owner = this,
+                    ShowInTaskbar = false,
+                    FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, sans-serif")
+                };
+                WindowHelper.ApplyWindowTheme(dlg, _config);
+
+                var body = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+                body.Children.Add(new TextBlock
+                {
+                    Text = msg,
+                    FontSize = 14,
+                    LineHeight = 21,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = pal.TextBrush,
+                    Margin = new Thickness(0, 0, 0, 20)
+                });
+
+                var btns = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Right
+                };
+                var btnCancel = new Button
+                {
+                    Content = isEn ? "Cancel" : "Отмена",
+                    Width = 104,
+                    Height = 36,
+                    Background = pal.ControlBgBrush,
+                    Foreground = pal.TextBrush,
+                    BorderBrush = pal.BorderBrush,
+                    BorderThickness = new Thickness(1),
+                    FontSize = 13.5,
+                    Margin = new Thickness(0, 0, 10, 0),
+                    Cursor = Cursors.Hand
+                };
+                WindowHelper.RoundButton(btnCancel, 18);
+                btnCancel.Click += (s, e) => { dlg.DialogResult = false; dlg.Close(); };
+
+                var btnOk = new Button
+                {
+                    Content = isEn ? "Update" : "Обновить",
+                    Width = 124,
+                    Height = 36,
+                    Background = pal.AccentBrush,
+                    Foreground = pal.AccentOnTextBrush,
+                    BorderBrush = pal.AccentBorderBrush,
+                    BorderThickness = new Thickness(1),
+                    FontSize = 13.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Cursor = Cursors.Hand
+                };
+                WindowHelper.RoundButton(btnOk, 18);
+                btnOk.Click += (s, e) => { confirmed = true; dlg.DialogResult = true; dlg.Close(); };
+
+                btns.Children.Add(btnCancel);
+                btns.Children.Add(btnOk);
+                body.Children.Add(btns);
+
+                WindowHelper.WrapAsGlassModal(dlg, body, title, null, pal, () => { dlg.DialogResult = false; dlg.Close(); });
+                dlg.ShowDialog();
+            }
+            finally
+            {
+                if (_modalOverlay != null) _modalOverlay.Visibility = Visibility.Collapsed;
+            }
+            if (!confirmed) return;
 
             if (_btnWinUpdate != null) _btnWinUpdate.IsEnabled = false;
             string url = _pendingUpdate.DownloadUrl;
@@ -687,11 +764,11 @@ namespace SaveroApp
                     else
                     {
                         if (_btnWinUpdate != null) _btnWinUpdate.IsEnabled = true;
-                        MessageBox.Show(
-                            (I18n.CurrentLanguage == "en" ? "Update failed: " : "Ошибка обновления: ") + err,
+                        ModernInfoDialog.Show(
+                            this,
                             title,
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Warning);
+                            (I18n.CurrentLanguage == "en" ? "Update failed: " : "Ошибка обновления: ") + err,
+                            _config);
                     }
                 });
             });
