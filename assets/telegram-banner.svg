@@ -77,7 +77,7 @@
 
   <!-- Monochrome silver/white ClearCore typography -->
   <text x="98" y="42" fill="#FFFFFF" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Telegram — Нужность и полезность</text>
-  <text x="98" y="66" fill="#B6C0D0" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">Обновления ClearCore, полезные программы и общение • t.me/nypole</text>
+  <text x="98" y="66" fill="#B6C0D0" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="500">Обновления ClearCore, полезные программы и общение • t.me/clear_hub</text>
 
   <!-- Frosted glass CTA button in ClearCore palette -->
   <rect x="648" y="25" width="228" height="46" rx="12" fill="#e1eaf8" fill-opacity="0.15" stroke="#ffffff" stroke-opacity="0.46" stroke-width="1.5"/>
