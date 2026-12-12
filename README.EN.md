@@ -27,13 +27,14 @@
 
 <h2><code> KEY FEATURES </code></h2>
 
-- **🎮 Game Save Scanner:** Automatically detects installed games across Steam, Epic Games, GOG, Microsoft Store, and custom folders using the [PCGamingWiki](https://www.pcgamingwiki.com/) database.
-- **🚀 App Auto-Discovery:** Drag & drop any `.lnk` shortcut or `.exe` — ClearCore automatically locates its `AppData`, `Documents`, and Registry settings.
+- **🎮 Game Save Scanner:** Automatically detects installed games and their saves across custom folders using the [PCGamingWiki](https://www.pcgamingwiki.com/) database.
+- **🚀 Universal App Discovery:** Drag & drop any `.lnk` shortcut or `.exe` — ClearCore automatically locates settings across `AppData`, `ProgramData`, `Documents`, portable folders, Windows Store packages, and Registry keys with zero file size limits.
+- **🧹 Smart Filtering & Light Mods Mode:** Automatically skips temporary caches, logs, and crash dumps while keeping important configs, databases, and mods. Optional light mod backup mode re-downloads mods on restore.
 - **📦 Folders + ZIP Archives:** Mirrors active items into `Storage\Games` and `Storage\Apps`, and creates compressed snapshots in `Storage\Archives\Backup_*.zip` with automatic rotation.
-- **🛡️ Safe "Constructive" Mode:** Protects existing backups from being overwritten if source files on disk are accidentally deleted.
-- **🔄 Smart Restore:** Automatically adapts `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, drive letters, and path redirects on a fresh Windows install — and generates `ВОССТАНОВИТЬ_ВРУЧНУЮ.bat` for manual recovery.
-- **☁️ Cloud Sync:** Built-in **Rclone** integration to sync backups to Google Drive, OneDrive, MEGA, S3, and more.
-- **🎨 Modern UI:** Dark & Light themes, animated constellation background, and full English / Russian localization.
+- **🛡️ Safe "Constructive" Mode:** Protects existing backups from being overwritten if source files on disk are accidentally deleted, with retry and zero-byte protection.
+- **🔄 Smart Restore:** Automatically adapts `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%PROGRAMDATA%`, drive letters, and path redirects on a fresh Windows install, safely handles related Windows services, and generates `RESTORE_MANUALLY.bat` for manual recovery.
+- **☁️ Cloud Sync & OTA Updates:** Built-in cloud sync support and automatic over-the-air updates right from the app.
+- **🎨 Modern UI:** Dark, Light, and Glass themes, custom color palette, animated constellation background, and full English / Russian localization.
 
 ---
 
