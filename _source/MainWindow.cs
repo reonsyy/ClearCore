@@ -81,6 +81,54 @@ namespace SaveroApp
         private ScrollViewer _appearanceSettingsScroll;
         private string _activeSettingsSection = "GENERAL";
         private bool _suppressAppearanceEvents = false;
+        private DispatcherTimer _configSaveTimer;
+        private DispatcherTimer _contrastThemeTimer;
+        private DispatcherTimer _wallpaperUpdateTimer;
+
+        private void ScheduleConfigSave()
+        {
+            if (_configSaveTimer == null)
+            {
+                _configSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+                _configSaveTimer.Tick += (s, e) =>
+                {
+                    _configSaveTimer.Stop();
+                    if (_config != null) BackupEngine.SaveConfig(_config);
+                };
+            }
+            _configSaveTimer.Stop();
+            _configSaveTimer.Start();
+        }
+
+        private void ScheduleContrastApply()
+        {
+            if (_contrastThemeTimer == null)
+            {
+                _contrastThemeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+                _contrastThemeTimer.Tick += (s, e) =>
+                {
+                    _contrastThemeTimer.Stop();
+                    if (_config != null) ApplyTheme(_config.theme);
+                };
+            }
+            if (!_contrastThemeTimer.IsEnabled)
+                _contrastThemeTimer.Start();
+        }
+
+        private void ScheduleWallpaperUpdate()
+        {
+            if (_wallpaperUpdateTimer == null)
+            {
+                _wallpaperUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(35) };
+                _wallpaperUpdateTimer.Tick += (s, e) =>
+                {
+                    _wallpaperUpdateTimer.Stop();
+                    UpdateWallpaperDisplay();
+                };
+            }
+            if (!_wallpaperUpdateTimer.IsEnabled)
+                _wallpaperUpdateTimer.Start();
+        }
 
         private Button _modeLightBtn;
         private Button _modeDarkBtn;
@@ -2739,8 +2787,8 @@ namespace SaveroApp
                 _contrastValText.Text = val.ToString();
                 if (_suppressAppearanceEvents) return;
                 _config.contrast = val;
-                BackupEngine.SaveConfig(_config);
-                ApplyTheme(_config.theme);
+                ScheduleConfigSave();
+                ScheduleContrastApply();
             };
             contrastPanel.Children.Add(_contrastSlider);
             contrastPanel.Children.Add(_contrastValBadge);
@@ -2961,8 +3009,8 @@ namespace SaveroApp
                 _wpOpacityValText.Text = val + "%";
                 if (_suppressAppearanceEvents) return;
                 _config.wallpaperOpacity = val;
-                BackupEngine.SaveConfig(_config);
-                UpdateWallpaperDisplay();
+                ScheduleConfigSave();
+                ScheduleWallpaperUpdate();
             };
             opPanel.Children.Add(_wpOpacitySlider);
             opPanel.Children.Add(_wpOpacityValText);
@@ -2979,8 +3027,8 @@ namespace SaveroApp
                 _wpSettingsOpacityValText.Text = val + "%";
                 if (_suppressAppearanceEvents) return;
                 _config.wallpaperSettingsOpacity = val;
-                BackupEngine.SaveConfig(_config);
-                UpdateWallpaperDisplay();
+                ScheduleConfigSave();
+                ScheduleWallpaperUpdate();
             };
             setOpPanel.Children.Add(_wpSettingsOpacitySlider);
             setOpPanel.Children.Add(_wpSettingsOpacityValText);
@@ -2997,8 +3045,8 @@ namespace SaveroApp
                 _wpBlurValText.Text = val + "px";
                 if (_suppressAppearanceEvents) return;
                 _config.wallpaperBlur = val;
-                BackupEngine.SaveConfig(_config);
-                UpdateWallpaperDisplay();
+                ScheduleConfigSave();
+                ScheduleWallpaperUpdate();
             };
             blurPanel.Children.Add(_wpBlurSlider);
             blurPanel.Children.Add(_wpBlurValText);
@@ -3172,6 +3220,7 @@ namespace SaveroApp
                 Width = width,
                 IsSnapToTickEnabled = true,
                 TickFrequency = 1,
+                IsMoveToPointEnabled = true,
                 VerticalAlignment = VerticalAlignment.Center,
                 Cursor = Cursors.Hand
             };
@@ -3180,13 +3229,15 @@ namespace SaveroApp
 <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                  xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
                  TargetType='{x:Type Slider}'>
-    <Grid VerticalAlignment='Center' Height='22'>
+    <Grid VerticalAlignment='Center' Height='22' Background='Transparent'>
         <Track x:Name='PART_Track'>
             <Track.DecreaseRepeatButton>
                 <RepeatButton Command='Slider.DecreaseLarge' Focusable='False'>
                     <RepeatButton.Template>
                         <ControlTemplate TargetType='RepeatButton'>
-                            <Border Height='4' CornerRadius='2' Background='{DynamicResource AccentBrush}' VerticalAlignment='Center'/>
+                            <Border Height='22' Background='Transparent'>
+                                <Border Height='4' CornerRadius='2' Background='{DynamicResource AccentBrush}' VerticalAlignment='Center'/>
+                            </Border>
                         </ControlTemplate>
                     </RepeatButton.Template>
                 </RepeatButton>
@@ -3195,7 +3246,9 @@ namespace SaveroApp
                 <RepeatButton Command='Slider.IncreaseLarge' Focusable='False'>
                     <RepeatButton.Template>
                         <ControlTemplate TargetType='RepeatButton'>
-                            <Border Height='4' CornerRadius='2' Background='{DynamicResource TrackBrush}' VerticalAlignment='Center'/>
+                            <Border Height='22' Background='Transparent'>
+                                <Border Height='4' CornerRadius='2' Background='{DynamicResource TrackBrush}' VerticalAlignment='Center'/>
+                            </Border>
                         </ControlTemplate>
                     </RepeatButton.Template>
                 </RepeatButton>
@@ -3213,6 +3266,35 @@ namespace SaveroApp
     </Grid>
 </ControlTemplate>";
             try { sl.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(sliderXaml); } catch { }
+
+            Action<System.Windows.Input.MouseEventArgs> seekToMouse = (me) =>
+            {
+                double w = sl.ActualWidth;
+                if (w <= 0) return;
+                double ratio = Math.Max(0.0, Math.Min(1.0, me.GetPosition(sl).X / w));
+                double next = Math.Round(min + ratio * (max - min));
+                if (Math.Abs(sl.Value - next) > 0.01)
+                    sl.Value = next;
+            };
+            sl.PreviewMouseLeftButtonDown += (s, e) =>
+            {
+                seekToMouse(e);
+                sl.CaptureMouse();
+                e.Handled = true;
+            };
+            sl.PreviewMouseMove += (s, e) =>
+            {
+                if (sl.IsMouseCaptured && e.LeftButton == MouseButtonState.Pressed)
+                    seekToMouse(e);
+            };
+            sl.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (sl.IsMouseCaptured)
+                {
+                    sl.ReleaseMouseCapture();
+                    e.Handled = true;
+                }
+            };
             return sl;
         }
 

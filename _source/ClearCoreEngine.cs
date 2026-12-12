@@ -5165,7 +5165,7 @@ namespace SaveroApp
 
     public static class UpdateManager
     {
-        public const string CURRENT_VERSION = "1.0.3";
+        public const string CURRENT_VERSION = "1.0.2";
         public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
         public const string LATEST_RELEASE_WEB = "https://github.com/reonsyy/ClearCore/releases/latest";
 
