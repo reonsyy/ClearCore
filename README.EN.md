@@ -13,7 +13,7 @@
 
 [![Download ClearCore.exe](https://img.shields.io/badge/Download-ClearCore.exe-6366f1?style=for-the-badge&logo=github&logoColor=white)](https://github.com/reonsyy/ClearCore/releases/latest)
 
-<p><a href="https://t.me/nypole"><img src="assets/telegram-banner-en.svg" alt="Telegram — Нужность и полезность" width="100%" /></a></p>
+<p><a href="https://t.me/nypole"><img src="assets/telegram-banner-en.webp" alt="Telegram — Нужность и полезность" width="100%" /></a></p>
 
 **🌐 Language: [English](README.EN.md) | 🌐 Язык: [Русский](README.md)**
 
