@@ -1,6 +1,6 @@
 <div align="center">
 
-![ClearCore Banner](assets/banner_reveal.svg?v=5)
+![ClearCore Banner](assets/banner_reveal.svg?v=6)
 
 # ClearCore — Game Saves, App Settings & Registry Backup Manager
 

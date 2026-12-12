@@ -3,18 +3,22 @@
     <style>
       .mist-layer-a {
         will-change: opacity, transform;
-        animation: mistFadeA 2.5s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+        animation: mistFadeA 4.2s cubic-bezier(0.42, 0, 0.25, 1) 1 forwards;
       }
       .mist-layer-b {
         will-change: opacity, transform;
-        animation: mistFadeB 2.7s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+        animation: mistFadeB 4.6s cubic-bezier(0.42, 0, 0.25, 1) 1 forwards;
       }
       @keyframes mistFadeA {
         0% { opacity: 1; transform: translate3d(-14px, 6px, 0); }
+        35% { opacity: 0.94; transform: translate3d(-2px, 1px, 0); }
+        70% { opacity: 0.45; transform: translate3d(10px, -4px, 0); }
         100% { opacity: 0; transform: translate3d(18px, -8px, 0); visibility: hidden; }
       }
       @keyframes mistFadeB {
         0% { opacity: 1; transform: translate3d(14px, -6px, 0); }
+        35% { opacity: 0.94; transform: translate3d(3px, -1px, 0); }
+        70% { opacity: 0.45; transform: translate3d(-8px, 4px, 0); }
         100% { opacity: 0; transform: translate3d(-16px, 8px, 0); visibility: hidden; }
       }
     </style>
