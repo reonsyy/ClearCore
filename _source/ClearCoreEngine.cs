@@ -312,7 +312,9 @@ namespace SaveroApp
             double cTxt = ContrastRatio(txt, effectiveAccent);
             double cBg = ContrastRatio(bg, effectiveAccent);
             System.Windows.Media.Color accentOnText;
-            if (Math.Max(cTxt, cBg) >= 3.0)
+            if (RelativeLuminance(accent) > 0.55)
+                accentOnText = System.Windows.Media.Color.FromRgb(15, 23, 42);
+            else if (Math.Max(cTxt, cBg) >= 3.0)
                 accentOnText = cTxt >= cBg ? txt : bg;
             else
                 accentOnText = RelativeLuminance(effectiveAccent) > 0.35
