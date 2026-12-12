@@ -8,6 +8,7 @@ set SRC=%~dp0
  /win32icon:%SRC%app.ico ^
  /resource:%SRC%app.ico,app.ico ^
  /resource:%SRC%app_logo.png,app_logo.png ^
+ /resource:%SRC%telegram.png,telegram.png ^
  /r:%NET%\System.dll /r:%NET%\System.Core.dll /r:%NET%\System.Xaml.dll ^
  /r:%NET%\System.Drawing.dll /r:%NET%\System.Windows.Forms.dll ^
  /r:%NET%\System.Web.Extensions.dll /r:%NET%\System.IO.Compression.dll ^

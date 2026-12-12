@@ -42,6 +42,10 @@ $logoPath = Join-Path $srcDir "app_logo.png"
 if (Test-Path $logoPath) {
     $resFlags += "/resource:$logoPath,app_logo.png"
 }
+$tgPath = Join-Path $srcDir "telegram.png"
+if (Test-Path $tgPath) {
+    $resFlags += "/resource:$tgPath,telegram.png"
+}
 
 $srcs = (Get-ChildItem -Path $srcDir -Filter "*.cs" | Where-Object { $_.Name -notmatch "IconGen|CornerMeasure|Test" } | ForEach-Object { $_.FullName })
 

@@ -38,6 +38,7 @@ namespace SaveroApp
                     { "BtnBackupNowTip", "Создать резервную копию всех отмеченных игр и программ прямо сейчас" },
                     { "TabRestoreTip", "Восстановить сохранения игр и настройки программ из резервной копии" },
                     { "BtnOpenStorageTip", "Открыть папку на диске, где хранятся созданные бэкапы и архивы" },
+                    { "BtnTelegramTip", "Telegram — ClearHub\nОбновление ClearCore — Полезные программы и общение" },
                     { "TabOtherTip", "Параметры приложения, расписание, облако и фильтры" },
                     { "TrackedItemsHeader", "Ваши игры и программы:" },
 
@@ -267,6 +268,7 @@ namespace SaveroApp
                     { "BtnBackupNowTip", "Create a fresh backup of all selected games and apps now" },
                     { "TabRestoreTip", "Restore game saves, configs, and registry from backups" },
                     { "BtnOpenStorageTip", "Open backup storage folder in Windows Explorer" },
+                    { "BtnTelegramTip", "Telegram — ClearHub\nClearCore Updates — Useful Apps & Community" },
                     { "TabOtherTip", "Application settings: archives, autostart, cloud sync, exclusions, and roots" },
                     { "TrackedItemsHeader", "Your tracked games and apps:" },
 
