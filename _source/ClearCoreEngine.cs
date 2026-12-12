@@ -5155,34 +5155,51 @@ namespace SaveroApp
     public class AppUpdateInfo
     {
         public bool UpdateAvailable;
+        public bool CheckSucceeded;
         public string CurrentVersion;
         public string LatestVersion;
         public string DownloadUrl;
         public string ReleaseUrl;
+        public string ErrorMessage;
     }
 
     public static class UpdateManager
     {
-        public const string CURRENT_VERSION = "1.0.1";
+        public const string CURRENT_VERSION = "1.0.2";
         public const string LATEST_RELEASE_API = "https://api.github.com/repos/reonsyy/ClearCore/releases/latest";
+        public const string LATEST_RELEASE_WEB = "https://github.com/reonsyy/ClearCore/releases/latest";
 
         public static AppUpdateInfo CheckForUpdates()
         {
             var res = new AppUpdateInfo
             {
                 UpdateAvailable = false,
+                CheckSucceeded = false,
                 CurrentVersion = CURRENT_VERSION,
-                LatestVersion = CURRENT_VERSION
+                LatestVersion = CURRENT_VERSION,
+                ReleaseUrl = LATEST_RELEASE_WEB
             };
 
             try
             {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                ServicePointManager.Expect100Continue = false;
+            }
+            catch { }
+
+            string remoteTag = null;
+            string downloadUrl = null;
+            string releaseUrl = LATEST_RELEASE_WEB;
+
+            // 1. Primary: GitHub Releases API
+            try
+            {
                 var req = (HttpWebRequest)WebRequest.Create(LATEST_RELEASE_API);
                 req.Method = "GET";
                 req.UserAgent = "ClearCore-Updater/" + CURRENT_VERSION;
                 req.Accept = "application/vnd.github+json";
                 req.Timeout = 10000;
+                req.ReadWriteTimeout = 10000;
 
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -5190,38 +5207,90 @@ namespace SaveroApp
                     string json = sr.ReadToEnd();
                     var ser = new JavaScriptSerializer();
                     var data = ser.Deserialize<Dictionary<string, object>>(json);
-                    if (data == null) return res;
-
-                    string tag = data.ContainsKey("tag_name") ? Convert.ToString(data["tag_name"]) : "";
-                    string cleanRemote = tag.Trim().TrimStart('v', 'V');
-                    res.LatestVersion = cleanRemote;
-                    res.ReleaseUrl = data.ContainsKey("html_url") ? Convert.ToString(data["html_url"]) : "https://github.com/reonsyy/ClearCore/releases/latest";
-
-                    if (data.ContainsKey("assets") && data["assets"] is System.Collections.IEnumerable)
+                    if (data != null)
                     {
-                        foreach (var obj in (System.Collections.IEnumerable)data["assets"])
+                        remoteTag = data.ContainsKey("tag_name") ? Convert.ToString(data["tag_name"]) : "";
+                        if (data.ContainsKey("html_url"))
+                            releaseUrl = Convert.ToString(data["html_url"]);
+
+                        if (data.ContainsKey("assets") && data["assets"] is System.Collections.IEnumerable)
                         {
-                            var asset = obj as Dictionary<string, object>;
-                            if (asset == null) continue;
-                            string assetName = asset.ContainsKey("name") ? Convert.ToString(asset["name"]) : "";
-                            if (assetName.Equals("ClearCore.exe", StringComparison.OrdinalIgnoreCase) || assetName.Equals("Savero.exe", StringComparison.OrdinalIgnoreCase))
+                            foreach (var obj in (System.Collections.IEnumerable)data["assets"])
                             {
-                                res.DownloadUrl = asset.ContainsKey("browser_download_url") ? Convert.ToString(asset["browser_download_url"]) : "";
-                                break;
+                                var asset = obj as Dictionary<string, object>;
+                                if (asset == null) continue;
+                                string assetName = asset.ContainsKey("name") ? Convert.ToString(asset["name"]) : "";
+                                if (assetName.Equals("ClearCore.exe", StringComparison.OrdinalIgnoreCase) ||
+                                    assetName.Equals("Savero.exe", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    downloadUrl = asset.ContainsKey("browser_download_url") ? Convert.ToString(asset["browser_download_url"]) : "";
+                                    break;
+                                }
                             }
                         }
-                    }
-
-                    Version vLocal, vRemote;
-                    if (Version.TryParse(CURRENT_VERSION, out vLocal) && Version.TryParse(cleanRemote, out vRemote))
-                    {
-                        res.UpdateAvailable = vRemote > vLocal && !string.IsNullOrEmpty(res.DownloadUrl);
                     }
                 }
             }
             catch (Exception ex)
             {
-                BackupEngine.Log("Ошибка проверки обновлений: " + ex.Message);
+                res.ErrorMessage = ex.Message;
+            }
+
+            // 2. Fallback: GitHub web redirect (immune to 60 req/hr API rate limits)
+            if (string.IsNullOrEmpty(remoteTag) || string.IsNullOrEmpty(downloadUrl))
+            {
+                try
+                {
+                    var req = (HttpWebRequest)WebRequest.Create(LATEST_RELEASE_WEB);
+                    req.Method = "HEAD";
+                    req.UserAgent = "Mozilla/5.0 ClearCore-Updater/" + CURRENT_VERSION;
+                    req.AllowAutoRedirect = true;
+                    req.Timeout = 10000;
+                    req.ReadWriteTimeout = 10000;
+
+                    using (var resp = (HttpWebResponse)req.GetResponse())
+                    {
+                        string finalUrl = resp.ResponseUri != null ? resp.ResponseUri.AbsoluteUri : "";
+                        int tagIdx = finalUrl.IndexOf("/releases/tag/", StringComparison.OrdinalIgnoreCase);
+                        if (tagIdx >= 0)
+                        {
+                            string tagPart = finalUrl.Substring(tagIdx + "/releases/tag/".Length).Trim('/');
+                            int qIdx = tagPart.IndexOf('?');
+                            if (qIdx >= 0) tagPart = tagPart.Substring(0, qIdx);
+                            if (!string.IsNullOrEmpty(tagPart))
+                            {
+                                remoteTag = tagPart;
+                                releaseUrl = finalUrl;
+                                downloadUrl = "https://github.com/reonsyy/ClearCore/releases/download/" + tagPart + "/ClearCore.exe";
+                                res.ErrorMessage = null;
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex2)
+                {
+                    if (string.IsNullOrEmpty(res.ErrorMessage))
+                        res.ErrorMessage = ex2.Message;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(remoteTag))
+            {
+                string cleanRemote = remoteTag.Trim().TrimStart('v', 'V');
+                res.LatestVersion = cleanRemote;
+                res.ReleaseUrl = releaseUrl;
+                res.DownloadUrl = downloadUrl;
+                res.CheckSucceeded = true;
+
+                Version vLocal, vRemote;
+                if (Version.TryParse(CURRENT_VERSION, out vLocal) && Version.TryParse(cleanRemote, out vRemote))
+                {
+                    res.UpdateAvailable = vRemote > vLocal && !string.IsNullOrEmpty(res.DownloadUrl);
+                }
+            }
+            else if (!string.IsNullOrEmpty(res.ErrorMessage))
+            {
+                BackupEngine.Log("Ошибка проверки обновлений: " + res.ErrorMessage);
             }
 
             return res;
@@ -5234,8 +5303,10 @@ namespace SaveroApp
 
             try
             {
-                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+                ServicePointManager.Expect100Continue = false;
                 string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+                string exeDir = Path.GetDirectoryName(currentExe) ?? "";
                 string tempExe = Path.Combine(Path.GetTempPath(), "ClearCore_update.exe");
                 string batPath = Path.Combine(Path.GetTempPath(), "clearcore_apply_update.bat");
 
@@ -5268,11 +5339,14 @@ namespace SaveroApp
                     "ping 127.0.0.1 -n 2 > nul",
                     "move /y \"" + tempExe + "\" \"" + currentExe + "\" > nul 2>&1",
                     "if errorlevel 1 (",
-                    "  if %tries% GEQ 20 goto fail",
+                    "  if %tries% GEQ 30 goto fail",
                     "  goto retry",
                     ")",
-                    "start \"\" \"" + currentExe + "\"",
+                    "start \"\" /D \"" + exeDir + "\" \"" + currentExe + "\"",
+                    "del \"%~f0\"",
+                    "exit /b 0",
                     ":fail",
+                    "start \"\" /D \"" + exeDir + "\" \"" + currentExe + "\"",
                     "del \"%~f0\""
                 });
                 File.WriteAllText(batPath, bat, new UTF8Encoding(false));

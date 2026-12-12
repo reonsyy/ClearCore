@@ -143,6 +143,7 @@ namespace SaveroApp
         private CheckBox _chkShutdown;
         private CheckBox _chkOnlyConstructive;
         private CheckBox _chkLightModsMode;
+        private CheckBox _chkAutoUpdates;
         private TextBox _storagePathBox;
 
         private TextBox _manifestUrlBox;
@@ -221,7 +222,17 @@ namespace SaveroApp
                 UpdateMaximizeIcon();
             };
 
-            Loaded += (s, e) => CheckUpdatesInBackground();
+            Loaded += (s, e) =>
+            {
+                CheckUpdatesInBackground(0);
+                var updateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
+                updateTimer.Tick += (ts, te) =>
+                {
+                    if (_pendingUpdate == null)
+                        CheckUpdatesInBackground(0);
+                };
+                updateTimer.Start();
+            };
             PreviewKeyDown += (s, e) =>
             {
                 if (e.Key == Key.Escape && _activeTab == "OTHER")
@@ -642,7 +653,7 @@ namespace SaveroApp
             return btn;
         }
 
-        private void CheckUpdatesInBackground()
+        private void CheckUpdatesInBackground(int attempt = 0)
         {
             if (_config == null || !_config.autoCheckUpdates) return;
             Task.Run(() =>
@@ -662,6 +673,57 @@ namespace SaveroApp
                         }
                     });
                 }
+                else if ((res == null || !res.CheckSucceeded) && attempt < 2)
+                {
+                    int delayMs = attempt == 0 ? 15000 : 60000;
+                    Task.Delay(delayMs).ContinueWith(_ => CheckUpdatesInBackground(attempt + 1));
+                }
+            });
+        }
+
+        private void CheckUpdatesManually(Button triggerBtn)
+        {
+            if (triggerBtn != null) triggerBtn.IsEnabled = false;
+            Task.Run(() =>
+            {
+                var res = UpdateManager.CheckForUpdates();
+                Dispatcher.Invoke(() =>
+                {
+                    if (triggerBtn != null) triggerBtn.IsEnabled = true;
+                    bool isEn = I18n.CurrentLanguage == "en";
+                    string title = isEn ? "Software Update" : "Обновление программы";
+                    if (res != null && res.UpdateAvailable)
+                    {
+                        _pendingUpdate = res;
+                        if (_btnWinUpdate != null)
+                        {
+                            _btnWinUpdate.ToolTip = isEn
+                                ? string.Format("Update available: ClearCore v{0} — click to download & install", res.LatestVersion)
+                                : string.Format("Доступно обновление ClearCore v{0} — нажмите, чтобы скачать и установить", res.LatestVersion);
+                            _btnWinUpdate.Visibility = Visibility.Visible;
+                        }
+                        ApplyPendingUpdate();
+                    }
+                    else if (res != null && res.CheckSucceeded)
+                    {
+                        ModernInfoDialog.Show(
+                            this,
+                            title,
+                            isEn
+                                ? string.Format("You already have the latest version (ClearCore v{0}).", res.CurrentVersion)
+                                : string.Format("У вас установлена актуальная версия (ClearCore v{0}).", res.CurrentVersion),
+                            _config);
+                    }
+                    else
+                    {
+                        string err = res != null && !string.IsNullOrEmpty(res.ErrorMessage) ? res.ErrorMessage : "Network error";
+                        ModernInfoDialog.Show(
+                            this,
+                            title,
+                            (isEn ? "Failed to check for updates: " : "Не удалось проверить обновления: ") + err,
+                            _config);
+                    }
+                });
             });
         }
 
@@ -1456,6 +1518,21 @@ namespace SaveroApp
             _chkLightModsMode.Margin = new Thickness(0, 8, 0, 0);
             _chkLightModsMode.Click += (s, e) => { _config.lightModsMode = _chkLightModsMode.IsChecked == true; BackupEngine.SaveConfig(_config); };
             bkpStack.Children.Add(_chkLightModsMode);
+
+            var updRow = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+            updRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            updRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _chkAutoUpdates = CreateCheckBox("AutoCheckUpdates", _config.autoCheckUpdates, "AutoCheckUpdatesDesc");
+            _chkAutoUpdates.Click += (s, e) => { _config.autoCheckUpdates = _chkAutoUpdates.IsChecked == true; BackupEngine.SaveConfig(_config); };
+            Grid.SetColumn(_chkAutoUpdates, 0);
+            updRow.Children.Add(_chkAutoUpdates);
+            var btnCheckUpdNow = CreateStyledButton(I18n.T("BtnCheckUpdates"), Colors.Transparent, null, 12.5, false);
+            btnCheckUpdNow.Height = 30;
+            btnCheckUpdNow.Padding = new Thickness(12, 4, 12, 4);
+            btnCheckUpdNow.Click += (s, e) => CheckUpdatesManually(btnCheckUpdNow);
+            Grid.SetColumn(btnCheckUpdNow, 1);
+            updRow.Children.Add(btnCheckUpdNow);
+            bkpStack.Children.Add(updRow);
 
             // Storage Path
             var pathRow = new Grid { Margin = new Thickness(0, 14, 0, 0) };
